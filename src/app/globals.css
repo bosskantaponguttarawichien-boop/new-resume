@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+:root {
+  --page-width: 210mm;
+  --page-height: 297mm;
+  --page-pad-y: 11mm;
+  --page-pad-x: 14mm;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: #e9edf0;
+  color: #202936;
+  font-family: var(--font-latin), var(--font-thai), sans-serif;
+}
+
+/* ---------- Paper ---------- */
+
+.paper-frame {
+  position: relative;
+  width: calc(var(--page-width) * var(--scale, 1));
+  height: calc(var(--stack-height, 0px) * var(--scale, 1));
+  margin: 0 auto;
+}
+
+.page-stack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 8mm;
+  width: var(--page-width);
+  /* Scaling after layout keeps line breaks identical at every screen size. */
+  transform: scale(var(--scale, 1));
+  transform-origin: top left;
+}
+
+.page {
+  width: var(--page-width);
+  height: var(--page-height);
+  padding: var(--page-pad-y) var(--page-pad-x);
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 4px 24px rgb(23 42 58 / 0.12);
+}
+
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--page-width) - 2 * var(--page-pad-x));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.measure-page-height {
+  position: absolute;
+  width: 0;
+  height: calc(var(--page-height) - 2 * var(--page-pad-y));
+}
+
+.measure-clip {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---------- Resume content ----------
+   Blocks use padding, never margins: margins collapse, and the measured
+   heights would then no longer add up to the height of the page. */
+
+.resume {
+  --accent: #274f68;
+  --line: #bdcdd6;
+  --ink: #172a3a;
+  --muted: #355a70;
+  color: #202936;
+  font-size: 9pt;
+  line-height: 1.36;
+  overflow-wrap: break-word;
+  /* Thai fonts swap tone marks for alternate glyphs that Chrome cannot map back to
+     text in a PDF, so copied text lost them. Marks are still positioned without it. */
+  font-feature-settings: "ccmp" 0;
+}
+
+.resume h1 {
+  color: var(--ink);
+  font-size: 19pt;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.resume .headline {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.resume .contact {
+  color: var(--muted);
+}
+
+.resume h2 {
+  padding-top: 3.2mm;
+  padding-bottom: 1.2mm;
+  color: var(--accent);
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.resume h2 > span {
+  display: block;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.6mm;
+}
+
+.resume .job {
+  padding-top: 1.4mm;
+}
+
+.resume h3 {
+  color: var(--ink);
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.resume h4 {
+  padding-top: 1.4mm;
+  padding-bottom: 0.4mm;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.resume strong {
+  font-weight: 700;
+}
+
+.resume ul {
+  list-style: disc;
+  padding-left: 5mm;
+}
+
+.resume li {
+  padding-bottom: 0.5mm;
+}
+
+.resume .page-first {
+  padding-top: 0;
+}
+
+/* ---------- Print ---------- */
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .paper-frame {
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+
+  .page-stack {
+    position: static;
+    display: block;
+    transform: none;
+  }
+
+  .page {
+    /* 1mm short, so rounding never pushes out an extra blank sheet. */
+    height: calc(var(--page-height) - 1mm);
+    box-shadow: none;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .page:not(:last-child) {
+    break-after: page;
+  }
+}
