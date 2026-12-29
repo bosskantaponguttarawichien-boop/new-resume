@@ -21,8 +21,8 @@ test("the browser accepts it as an app, with icons", async ({ page, request }) =
   await open(page, "th");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(href!)).json();
-  // Android paints the bottom bar white and the top bar like the header.
-  expect(manifest.theme_color).toBe("#ffffff");
+  // Android paints the bottom bar like the background and the top bar like the header.
+  expect(manifest.theme_color).toBe("#e9edf0");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#172a3a");
   for (const { src, sizes } of manifest.icons) {
     const png = await (await request.get(src)).body();
