@@ -127,6 +127,14 @@ export class Autosave {
     }
   }
 
+  /** Drops what was not saved, when the server has something else to show instead. */
+  discard() {
+    this.dispose();
+    this.theirs = undefined;
+    this.dropDraft();
+    this.set({ status: "saved", error: "" });
+  }
+
   dispose() {
     clearTimeout(this.timer);
     this.timer = undefined;

@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
+import { backupSchema, type Backup } from "./backup";
 import { photoSchema, type Photo } from "./photo";
-import { resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
+import { LANGS, resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
 import { hasSession } from "./session";
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from "./themes";
 
@@ -137,4 +138,35 @@ export async function saveSettings(settings: Settings) {
 export async function savePhoto(photo: Photo) {
   if (!(await hasSession())) throw new Error("Not signed in");
   await store().writeLoose(PHOTO, JSON.stringify({ photo }));
+}
+
+/** Unlike the page, this fails when anything cannot be read: a backup has to be complete. */
+export async function loadBackup(): Promise<Backup> {
+  if (!(await hasSession())) throw new Error("Not signed in");
+  const [th, en, settings, photo] = await Promise.all([
+    loadResume("th"),
+    loadResume("en"),
+    store().readLoose(SETTINGS),
+    store().readLoose(PHOTO),
+  ]);
+  return backupSchema.parse({
+    app: "new-resume",
+    version: 1,
+    savedAt: new Date().toISOString(),
+    resumes: { th: th.resume, en: en.resume },
+    settings: settings === null ? DEFAULT_SETTINGS : JSON.parse(settings),
+    photo: photo === null ? null : JSON.parse(photo).photo,
+  });
+}
+
+/** Trying again after a failure is safe: it writes the same files once more. */
+export async function restoreBackup({ resumes, settings, photo }: Backup) {
+  if (!(await hasSession())) throw new Error("Not signed in");
+  await Promise.all([
+    ...LANGS.map((lang) =>
+      store().writeLoose(fileName(lang), JSON.stringify(resumes[lang], null, 2)),
+    ),
+    saveSettings(settings),
+    savePhoto(photo),
+  ]);
 }

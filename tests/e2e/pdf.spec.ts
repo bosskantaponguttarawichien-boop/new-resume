@@ -1,12 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { long, open, sample, store, unlock } from "./helpers";
+import { long, open, sample, store, storeTheme, unlock } from "./helpers";
 import { letters, readPdf, screenPages } from "./pdf";
 
 // A tablet: it shows the pages themselves. The editor has its own tests.
 test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
 
 // Each test uses its own address, so unlocking never runs into the attempt limit.
-test.beforeEach(({ context }, info) => unlock(context, `pdf-${info.testId}`));
+test.beforeEach(async ({ context }, info) => {
+  storeTheme("plain");
+  await unlock(context, `pdf-${info.testId}`);
+});
 
 for (const lang of ["th", "en"] as const) {
   for (const size of ["normal", "long"]) {
