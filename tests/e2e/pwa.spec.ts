@@ -21,6 +21,9 @@ test("the browser accepts it as an app, with icons", async ({ page, request }) =
   await open(page, "th");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(href!)).json();
+  // Android paints the bottom bar white and the top bar like the header.
+  expect(manifest.theme_color).toBe("#ffffff");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#172a3a");
   for (const { src, sizes } of manifest.icons) {
     const png = await (await request.get(src)).body();
     expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(sizes);
@@ -92,4 +95,19 @@ test("a session that ended also removes the resume from the device", async ({ pa
   await page.reload();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await expect.poll(() => keptPages(page)).toEqual([]);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("the buttons fit on one line", async ({ page }) => {
+    await page.goto("/en");
+    const middle = async (name: string) => {
+      const box = (await page.getByRole("banner").getByText(name, { exact: true }).boundingBox())!;
+      return Math.round(box.y + box.height / 2);
+    };
+    await expect(page.getByRole("status")).toHaveText(/หน้า$/);
+    expect(await middle("ส่งออก PDF")).toBe(await middle("English"));
+    await page.screenshot({ path: test.info().outputPath("phone.png") });
+  });
 });

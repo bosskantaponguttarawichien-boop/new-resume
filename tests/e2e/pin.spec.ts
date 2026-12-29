@@ -1,9 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { sample, sendPin, store, TEST_PIN, unlock } from "./helpers";
 
 const resume = sample("th");
 const secrets = [resume.name, resume.contact as string, resume.sections[0].heading];
 const leaks = (text: string) => secrets.filter((secret) => text.includes(secret));
+
+async function tap(page: Page, pin: string) {
+  for (const digit of pin) await page.getByRole("button", { name: digit, exact: true }).click();
+}
 
 test.beforeAll(() => {
   store(sample("th"));
@@ -41,11 +45,15 @@ test("a made-up session cookie does not work", async ({ context, request }) => {
 test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "ui" });
   await page.goto("/th");
-  await page.getByLabel("ใส่ PIN").fill("00000000");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+  await tap(page, "000000009");
+  await page.getByRole("button", { name: "ลบ" }).click();
+  await expect(page.locator("[data-filled]")).toHaveAttribute("data-filled", "8");
   await page.getByRole("button", { name: "เปิด" }).click();
   await expect(page.locator("#pin-error")).toHaveText("PIN ไม่ถูกต้อง");
 
-  await page.getByLabel("ใส่ PIN").fill(TEST_PIN);
+  await expect(page.locator("[data-filled]")).toHaveAttribute("data-filled", "0");
+  await tap(page, TEST_PIN);
   await page.getByRole("button", { name: "เปิด" }).click();
   await expect(page.locator(".ProseMirror")).toBeVisible();
 
@@ -57,6 +65,28 @@ test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) =
   await page.getByRole("button", { name: "ล็อก" }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   expect(leaks(await page.content())).toEqual([]);
+});
+
+test("opens by itself after the last digit, once the device knows the length", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "auto" });
+  await page.goto("/th");
+  await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
+  await page.keyboard.type(TEST_PIN);
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "ล็อก" }).click();
+
+  await tap(page, TEST_PIN);
+  await expect(page.locator(".ProseMirror")).toBeVisible();
+  await page.getByRole("button", { name: "ล็อก" }).click();
+
+  // After a wrong PIN it waits for the button, in case the new PIN is longer.
+  await tap(page, "00000000");
+  await expect(page.locator("#pin-error")).toHaveText("PIN ไม่ถูกต้อง");
+  await tap(page, TEST_PIN);
+  await page.waitForTimeout(300);
+  await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
+  await page.getByRole("button", { name: "เปิด" }).click();
+  await expect(page.locator(".ProseMirror")).toBeVisible();
 });
 
 test("stops even the right PIN after five wrong ones", async ({ context }) => {
