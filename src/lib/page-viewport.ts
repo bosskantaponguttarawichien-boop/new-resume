@@ -7,5 +7,5 @@ import { hasSession } from "./session";
  * safe-* classes in globals.css then keep everything clear of them.
  */
 export async function pageViewport(): Promise<Viewport> {
-  return { viewportFit: "cover", themeColor: (await hasSession()) ? "#172a3a" : "#e9edf0" };
+  return { viewportFit: "cover", themeColor: (await hasSession()) ? "#ffffff" : "#eef2f7" };
 }

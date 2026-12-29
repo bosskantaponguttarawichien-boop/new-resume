@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, readStored, sample, store, storeTheme, unlock } from "./helpers";
+import { revealActions, long, open, readStored, sample, store, storeTheme, unlock } from "./helpers";
 import type { Lang, Resume } from "../../src/lib/resume";
 
 test.use({ viewport: { width: 1440, height: 1000 } });
@@ -106,6 +106,7 @@ test("the cursor stays in the text when it moves to the next page", async ({ pag
 
 test("bold and links work, and end up in the PDF", async ({ page }) => {
   await edit(page, "en");
+  await page.getByText("เครื่องมือแก้ไข", { exact: true }).click();
   await page.getByText("Reduced home screen").first().dblclick({ position: { x: 20, y: 5 } });
   await page.keyboard.press("ControlOrMeta+b");
   await expect(page.locator(".ProseMirror li strong", { hasText: "Reduced" })).toBeVisible();
@@ -156,6 +157,7 @@ test("pasting from Word keeps bold and links only", async ({ page }) => {
 
 test("sections can be hidden, moved, added and put on a new page", async ({ page }) => {
   await edit(page, "en");
+  await page.getByText("เครื่องมือแก้ไข", { exact: true }).click();
   await page.getByRole("button", { name: "ซ่อน Summary" }).click();
   await expect(editor(page).getByRole("heading", { name: "Summary" })).toBeHidden();
 
@@ -181,6 +183,7 @@ test("sections can be hidden, moved, added and put on a new page", async ({ page
 
 test("jobs, projects and bullets can be added and deleted", async ({ page }) => {
   await edit(page, "en");
+  await page.getByText("เครื่องมือแก้ไข", { exact: true }).click();
   await page.getByText("Web Developer").first().click();
   await page.getByRole("button", { name: "+ งาน" }).click();
   await page.keyboard.type("Tester");
@@ -268,6 +271,7 @@ test("locking leaves nothing in the browser", async ({ page }) => {
   await page.getByText("Skills").first().click();
   await page.keyboard.type("X");
   page.on("dialog", (dialog) => dialog.accept());
+  await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
@@ -284,4 +288,19 @@ test("a phone shows the resume without the editor", async ({ browser }) => {
   await expect(page.locator("[data-page]").first()).toBeVisible();
   await expect(editor(page)).toHaveCount(0);
   await context.close();
+});
+
+test("zoom changes the screen scale and keeps the printed A4 document", async ({ page }) => {
+  await edit(page, "en");
+  const sheet = page.locator(".sheets .page").first();
+  const width = async () => (await sheet.boundingBox())!.width;
+  const fitted = await width();
+  await page.getByRole("button", { name: "ขยาย", exact: true }).click();
+  await expect.poll(width).toBeCloseTo(fitted * 1.1, 0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("group", { name: "ขนาดเอกสารบนหน้าจอ" })).toBeHidden();
+  await expect(page.locator("[data-page]").first()).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "ปรับให้พอดี" }).click();
+  await expect.poll(width).toBeCloseTo(fitted, 0);
 });

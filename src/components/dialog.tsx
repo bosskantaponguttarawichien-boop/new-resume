@@ -34,7 +34,7 @@ export function Dialog({
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(event) => busy && event.preventDefault()}
-      className={`no-print m-auto rounded-xl p-5 text-sm text-[#172a3a] backdrop:bg-[#172a3a]/60 ${className}`}
+      className={`no-print m-auto rounded-3xl p-5 text-sm text-[#172a3a] backdrop:bg-[#172a3a]/60 ${className}`}
     >
       <h2 id={titleId} className="text-lg font-bold">
         {title}
@@ -45,7 +45,7 @@ export function Dialog({
 }
 
 const QUIET = "border border-[#8295a2] hover:bg-[#eef2f5]";
-const STRONG = "bg-[#172a3a] font-bold text-white hover:bg-[#274f68]";
+const STRONG = "bg-[#284c78] font-bold text-white hover:bg-[#274f68]";
 
 export function DialogButton({
   strong = false,
@@ -55,7 +55,7 @@ export function DialogButton({
   return (
     <button
       type="button"
-      className={`min-h-11 rounded-md px-4 disabled:opacity-50 ${strong ? STRONG : QUIET} ${className}`}
+      className={`min-h-11 rounded-full px-4 disabled:opacity-50 ${strong ? STRONG : QUIET} ${className}`}
       {...props}
     />
   );

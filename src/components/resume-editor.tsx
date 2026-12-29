@@ -9,6 +9,7 @@ import { applyPages } from "@/editor/page-breaks";
 import { PLACEHOLDERS, schemaExtensions } from "@/editor/schema";
 import type { Resume } from "@/lib/resume";
 import { cursorIn } from "@/editor/commands";
+import { createPortal } from "react-dom";
 import { EditorPanel } from "./editor-panel";
 import { PaperFrame } from "./paper-frame";
 
@@ -31,6 +32,8 @@ export function ResumeEditor({
   onReady,
   visible,
   goTo,
+  toolsHost,
+  onActivePart,
 }: {
   /** Becomes the content only when the editor starts. */
   resume: Resume;
@@ -41,6 +44,8 @@ export function ResumeEditor({
   /** Hidden while the resume is shown in another theme. Undo still works afterwards. */
   visible: boolean;
   /** Puts the cursor in this part of the resume: a block id, or a line of the header. */
+  toolsHost: HTMLDivElement | null;
+  onActivePart: (part: string) => void;
   goTo: { part: string } | null;
 }) {
   const { lang } = resume;
@@ -53,6 +58,10 @@ export function ResumeEditor({
     injectCSS: false,
     editorProps: {
       attributes: { class: "resume", "aria-label": "เนื้อหา resume", spellcheck: "false" },
+    },
+    onSelectionUpdate: ({ editor }) => {
+      const { $from } = editor.state.selection;
+      onActivePart(($from.depth && $from.node(1).attrs.id) || "name");
     },
     onUpdate: ({ editor }) => onChange(docToResume(editor.state.doc, resume.lang)),
   });
@@ -93,9 +102,8 @@ export function ResumeEditor({
   if (!editor) return null;
 
   return (
-    // 280px for the tools: what is left is shared equally with the theme beside it.
-    <div className={`no-print min-w-0 flex-[1_1_280px] items-start gap-6 ${visible ? "flex" : "hidden"}`}>
-      <EditorPanel editor={editor} />
+    <div className={`no-print min-w-0 flex-1 items-start ${visible ? "flex" : "hidden"}`}>
+      {visible && toolsHost && createPortal(<EditorPanel editor={editor} />, toolsHost)}
       <div className="min-w-0 flex-1">
         <PaperFrame>
           <div ref={sheetsRef} className="sheets" aria-hidden>

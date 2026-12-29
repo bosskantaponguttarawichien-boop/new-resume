@@ -19,7 +19,6 @@ import { useCanEdit } from "@/lib/use-can-edit";
 import { useTheme } from "@/lib/use-theme";
 import { BackupDialog } from "./backup-dialog";
 import {
-  BackupButton,
   ConflictNotice,
   HeaderButton,
   InstallButton,
@@ -36,6 +35,14 @@ import { ThemePicker } from "./theme-picker";
 const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.ResumeEditor), {
   ssr: false,
 });
+
+const outlineIcons = {
+  profile: "M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+  experience: "M3 7h18v13H3z M8 7V4h8v3 M3 12q9 4 18 0",
+  labels: "M3 6h3m3 0h12 M3 12h3m3 0h12 M3 18h3m3 0h12",
+  education: "m2 9 10-5 10 5-10 5z M6 12v5q6 5 12 0v-5",
+  text: "M4 6h16 M4 12h16 M4 18h10",
+};
 
 export function ResumeApp({
   stored,
@@ -66,6 +73,9 @@ export function ResumeApp({
   const [photo, setPhoto] = useState(storedPhoto);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
+  const [activePart, setActivePart] = useState("name");
+  const [zoom, setZoom] = useState(100);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = canEdit && (!columns || editing);
@@ -134,40 +144,45 @@ export function ResumeApp({
     window.location.reload();
   }
 
+  const outline = [
+    { part: "name", heading: "โปรไฟล์", icon: outlineIcons.profile },
+    ...resume.sections.filter((section) => !section.hidden).map((section) => ({
+      part: section.id,
+      heading: section.heading || "(ไม่มีหัวข้อ)",
+      icon: outlineIcons[section.type],
+    })),
+  ];
+
+  const appearance = (
+    <>
+      <ThemePicker theme={theme} onChoose={chooseTheme} />
+      <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
+      {columns && canEdit && <ViewSwitch editing={editing} onChange={setEditing} />}
+    </>
+  );
+
   return (
     <>
-      <header className="safe-header no-print sticky top-0 z-10 bg-[#172a3a] text-sm text-white">
-        <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2 px-2 py-3 sm:gap-x-4 sm:px-4">
-          <LanguageNav current={resume.lang} onOpen={saveAndOpen} />
-          <span role="status" className="text-white/80">
-            {pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}
-          </span>
+      <header className="safe-header no-print workspace-header">
+        <div className="workspace-bar">
+          <strong className="wordmark">
+            <svg aria-hidden="true" width="20" height="23" viewBox="0 0 20 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+              <path d="M3 1.5h9l5 5V22H3z M12 2v5h5" />
+            </svg>
+            Resume
+          </strong>
           {(canEdit || pending) && <SaveControls autosave={autosave} />}
-          <span className="ml-auto" />
-          <InstallButton />
-          <BackupButton onClick={() => setBackupOpen(true)} />
-          <HeaderButton onClick={lock}>ล็อก</HeaderButton>
-          <button
-            type="button"
-            disabled={pageCount === 0}
-            onClick={() => window.print()}
-            className="rounded-md bg-white px-3 py-2 sm:px-4 font-bold text-[#172a3a] hover:bg-white/90 disabled:opacity-50"
-          >
-            ส่งออก PDF
+          <LanguageNav current={resume.lang} onOpen={saveAndOpen} />
+          <button type="button" className="more-action" popoverTarget="document-actions" aria-label="เมนูเพิ่มเติม">•••</button>
+          <div id="document-actions" popover="auto" className="document-actions">
+            {!canEdit && appearance}
+            <InstallButton />
+            <HeaderButton onClick={() => setBackupOpen(true)}>สำรอง</HeaderButton>
+            <HeaderButton onClick={lock}>ล็อก</HeaderButton>
+          </div>
+          <button type="button" aria-label="ส่งออก PDF" className="export-action" disabled={!pageCount} onClick={() => window.print()}>
+            <span className="hidden sm:inline">ส่งออก </span>PDF
           </button>
-        </div>
-        <div className="flex items-center gap-4 px-2 pb-2 sm:px-4">
-          <ThemePicker theme={theme} onChoose={chooseTheme} />
-          {columns && (
-            <button
-              type="button"
-              onClick={openPhoto}
-              className="ml-auto min-h-10 shrink-0 rounded-md border border-white/40 px-3 hover:bg-white/10"
-            >
-              {photo ? "เปลี่ยนรูป" : "ใส่รูป"}
-            </button>
-          )}
-          {columns && canEdit && <ViewSwitch editing={editing} onChange={setEditing} />}
         </div>
         {themeFailed && (
           <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
@@ -176,43 +191,70 @@ export function ResumeApp({
         )}
         <ConflictNotice autosave={autosave} />
       </header>
-      <main className="safe-main flex items-start gap-6 p-3 sm:p-6 print:block print:p-0">
+      <main className="safe-main workspace" style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
         {canEdit && (
-          <ResumeEditor
-            key={revision}
-            resume={resume}
-            pages={pages}
-            onChange={(next) => autosave.change(next)}
-            onReady={setEditorReady}
-            visible={showEditor}
-            goTo={goTo}
-          />
+          <aside className="document-rail no-print" aria-label="เอกสาร">
+            <h2>เอกสาร</h2>
+            <nav className="outline" aria-label="ไปที่หัวข้อ">
+              {outline.map(({ part, heading, icon }) => (
+                <button key={part} type="button" aria-current={part === activePart ? "location" : undefined} onClick={() => editPart(part)}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+                    <path d={icon} />
+                  </svg>
+                  {heading}
+                </button>
+              ))}
+            </nav>
+            <div className="appearance">{appearance}</div>
+            <div ref={setToolsHost} />
+          </aside>
         )}
-        {(!columns || canEdit) && (
-          <Paper
-            resume={resume}
-            pages={pages}
-            onPaginated={onPaginated}
-            show={columns ? "never" : canEdit && editorReady ? "print" : "always"}
-          />
-        )}
-        {columns && (
-          <div
-            className={`contents ${photo ? "has-photo" : "no-photo"}`}
-            style={photo ? ({ "--photo": `url("${photo}")` } as CSSProperties) : undefined}
-          >
-            <ThemePaper
-              key={columns}
-              resume={themeResume}
-              theme={columns}
-              onPageCount={setThemePages}
-              onPick={canEdit ? editPart : undefined}
-              onPickPhoto={openPhoto}
-              className={showEditor && editorReady ? "beside-editor" : ""}
+        <div className="document-stage">
+          {canEdit && (
+            <ResumeEditor
+              key={revision}
+              resume={resume}
+              pages={pages}
+              onChange={(next) => autosave.change(next)}
+              onReady={setEditorReady}
+              visible={showEditor}
+              toolsHost={toolsHost}
+              onActivePart={setActivePart}
+              goTo={goTo}
             />
-          </div>
-        )}
+          )}
+          {(!columns || canEdit) && (
+            <Paper
+              resume={resume}
+              pages={pages}
+              onPaginated={onPaginated}
+              show={columns ? "never" : canEdit && editorReady ? "print" : "always"}
+            />
+          )}
+          {columns && (
+            <div
+              className={`contents ${photo ? "has-photo" : "no-photo"}`}
+              style={photo ? ({ "--photo": `url("${photo}")` } as CSSProperties) : undefined}
+            >
+              <ThemePaper
+                key={columns}
+                resume={themeResume}
+                theme={columns}
+                onPageCount={setThemePages}
+                onPick={canEdit ? editPart : undefined}
+                onPickPhoto={openPhoto}
+                className={showEditor && editorReady ? "beside-editor" : ""}
+              />
+            </div>
+          )}
+        </div>
       </main>
+      <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
+        <span role="status" className="page-count">{pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</span>
+        <button type="button" aria-label="ย่อ" disabled={zoom <= 50} onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button>
+        <button type="button" title="ปรับให้พอดี" aria-label="ปรับให้พอดี" onClick={() => setZoom(100)}>{zoom}%</button>
+        <button type="button" aria-label="ขยาย" disabled={zoom >= 200} onClick={() => setZoom((value) => Math.min(200, value + 10))}>+</button>
+      </div>
       {backupOpen && (
         <BackupDialog
           saveFirst={saveEverything}

@@ -75,3 +75,16 @@ export async function open(page: Page, lang: Lang) {
   await page.goto(`/${lang}`);
   await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
 }
+
+/** Compact devices keep document settings in the toolbar menu. */
+export async function revealActions(page: Page) {
+  const menu = page.locator("#document-actions");
+  if (!(await menu.isVisible())) await page.getByRole("button", { name: "เมนูเพิ่มเติม" }).click();
+}
+
+export async function chooseTheme(page: Page, label: string) {
+  const picker = page.getByRole("combobox", { name: "ธีม" });
+  if (!(await picker.isVisible())) await revealActions(page);
+  await picker.selectOption({ label });
+  if (await page.locator("#document-actions").isVisible()) await page.keyboard.press("Escape");
+}

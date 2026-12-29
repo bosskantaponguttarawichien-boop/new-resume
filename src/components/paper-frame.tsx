@@ -32,12 +32,12 @@ export function PaperFrame({
   }, []);
 
   const style = {
-    "--scale": frame.scale,
+    "--fit-scale": frame.scale,
     "--stack-height": `${frame.height}px`,
   } as CSSProperties;
 
   return (
-    <div ref={outerRef} className={className} onClick={onClick}>
+    <div ref={outerRef} className={`paper-viewport ${className}`} onClick={onClick}>
       <div className="paper-frame" style={style}>
         <div ref={stackRef} className="page-stack">
           {children}

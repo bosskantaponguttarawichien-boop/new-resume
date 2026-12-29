@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   open,
   readPhoto,
+  revealActions,
   readStored,
   readTheme,
   sample,
@@ -25,7 +26,10 @@ test.beforeEach(async ({ context }, info) => {
 });
 
 const dialog = (page: Page) => page.getByRole("dialog");
-const openDialog = (page: Page) => page.getByRole("button", { name: "สำรอง", exact: true }).click();
+async function openDialog(page: Page) {
+  await revealActions(page);
+  await page.getByRole("button", { name: "สำรอง", exact: true }).click();
+}
 
 async function download(page: Page, button: string) {
   const waiting = page.waitForEvent("download");
