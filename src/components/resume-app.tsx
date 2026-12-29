@@ -195,7 +195,7 @@ export function ResumeApp({
         {canEdit && (
           <aside className="document-rail no-print" aria-label="เอกสาร">
             <h2>เอกสาร</h2>
-            <nav className="outline" aria-label="ไปที่หัวข้อ">
+            <nav className="document-outline" aria-label="ไปที่หัวข้อ">
               {outline.map(({ part, heading, icon }) => (
                 <button key={part} type="button" aria-current={part === activePart ? "location" : undefined} onClick={() => editPart(part)}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">

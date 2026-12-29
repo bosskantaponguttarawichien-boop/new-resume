@@ -294,12 +294,12 @@ body {
   .save-action:disabled { display: none; }
   .save-action { color: var(--ink-blue); text-decoration: underline; }
   .lang-nav { margin-left: auto; }
-  .lang-nav a, .more-action, .export-action, .action-item, .view-switch button, .theme-field select, .outline button, .zoom-tools button {
+  .lang-nav a, .more-action, .export-action, .action-item, .view-switch button, .theme-field select, .document-outline button, .zoom-tools button {
     border-radius: 100px;
     min-height: 2.5rem;
     padding: .5rem .8rem;
   }
-  .lang-nav a[aria-current], .view-switch button[aria-pressed="true"], .outline button[aria-current] {
+  .lang-nav a[aria-current], .view-switch button[aria-pressed="true"], .document-outline button[aria-current] {
     background: var(--selected);
     color: var(--ink-blue);
     font-weight: 600;
@@ -336,10 +336,10 @@ body {
     font-size: .875rem;
   }
   .document-rail h2:first-child { font-weight: 700; padding-inline: .8rem; }
-  .outline, .appearance { display: grid; gap: .15rem; }
-  .outline { margin: .8rem 0 1.25rem; }
-  .outline button { display: flex; align-items: center; gap: .75rem; text-align: start; overflow-wrap: anywhere; }
-  .outline svg { color: var(--ink-blue); flex: none; }
+  .document-outline, .appearance { display: grid; gap: .15rem; }
+  .document-outline { margin: .8rem 0 1.25rem; }
+  .document-outline button { display: flex; align-items: center; gap: .75rem; text-align: start; overflow-wrap: anywhere; }
+  .document-outline svg { color: var(--ink-blue); flex: none; }
   .appearance, .editor-tools { border-top: 1px solid var(--rule); padding-block: .75rem; }
   .theme-field { justify-content: space-between; gap: .5rem; padding-left: .8rem; }
   .theme-field select { cursor: pointer; font-weight: 600; max-width: 70%; }
@@ -372,7 +372,7 @@ body {
   .workspace .ProseMirror:focus-visible { outline: none; }
   .workspace-header button, .document-rail button, .zoom-tools button { cursor: pointer; }
   @media (hover: hover) {
-    :is(.action-item,.more-action,.outline button,.zoom-tools button,.lang-nav a,.theme-field select):hover { background: var(--selected); color: var(--ink-blue); }
+    :is(.action-item,.more-action,.document-outline button,.zoom-tools button,.lang-nav a,.theme-field select):hover { background: var(--selected); color: var(--ink-blue); }
     .export-action:hover { background: #203e61; }
   }
   @media (max-width: 600px) {
