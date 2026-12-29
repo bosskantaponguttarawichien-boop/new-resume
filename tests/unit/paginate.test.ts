@@ -37,4 +37,9 @@ describe("paginate", () => {
   it("accepts a heading as the last block", () => {
     expect(paginate([b(95), heading(10)], 100)).toEqual([[0], [1]]);
   });
+
+  it("fills a shorter first page, and leaves it empty when nothing fits", () => {
+    expect(paginate([b(40), b(40), b(60)], 100, 50)).toEqual([[0], [1, 2]]);
+    expect(paginate([heading(10), b(60)], 100, 50)).toEqual([[], [0, 1]]);
+  });
 });

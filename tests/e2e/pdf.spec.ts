@@ -1,38 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { expect, test } from "@playwright/test";
 import { long, open, sample, store, unlock } from "./helpers";
+import { letters, readPdf, screenPages } from "./pdf";
 
 // A tablet: it shows the pages themselves. The editor has its own tests.
 test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
 
 // Each test uses its own address, so unlocking never runs into the attempt limit.
 test.beforeEach(({ context }, info) => unlock(context, `pdf-${info.testId}`));
-
-/**
- * Compares letters only. A PDF stores "ำ" as two characters, with a tone mark after the
- * first one ("ซ้ำ"). It looks the same, so both sides are brought to that order.
- */
-const letters = (text: string) =>
-  text
-    .normalize("NFKC")
-    .replace(/[\s•]/g, "")
-    .replace(/([\u0E48-\u0E4B])\u0E4D/g, "\u0E4D$1");
-
-const screenPages = (page: Page) =>
-  page.locator(".page").evaluateAll((pages) => pages.map((p) => p.textContent ?? ""));
-
-async function readPdf(data: Buffer) {
-  const pdf = await getDocument({ data: new Uint8Array(data), verbosity: 0 }).promise;
-  const pages = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const pdfPage = await pdf.getPage(n);
-    const [, , width, height] = pdfPage.view;
-    const { items } = await pdfPage.getTextContent();
-    const text = items.map((item) => ("str" in item ? item.str : "")).join("");
-    pages.push({ width, height, text });
-  }
-  return pages;
-}
 
 for (const lang of ["th", "en"] as const) {
   for (const size of ["normal", "long"]) {

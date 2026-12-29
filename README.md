@@ -22,6 +22,11 @@ in `samples/` are shown. The tests only use those.
 - Changes are kept in the browser at once, and sent to the server 30 seconds after typing stops, with the save button or Ctrl/Cmd+S, or when the page closes. The free Blob plan allows about 2,000 writes a month, so do not save more often.
 - Each save names the version it started from. When another device saved in between, the app asks which one to keep.
 
+## Themes
+
+`/th/themes` and `/en/themes` show the saved resume in six two-column themes, to choose from. They
+cannot be edited there yet, and the photo is a placeholder.
+
 ## Deploying
 
 Pushing to `main` deploys to production. This repository is public: never commit resume content.
