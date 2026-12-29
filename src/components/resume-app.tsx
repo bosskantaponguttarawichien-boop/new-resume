@@ -92,7 +92,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
   }, [autosave]);
 
   /** Saves first, so the page that opens next does not start from an older version. */
-  async function openLanguage(event: MouseEvent<HTMLAnchorElement>) {
+  async function saveAndOpen(event: MouseEvent<HTMLAnchorElement>) {
     if (!pending || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const { href } = event.currentTarget;
@@ -123,7 +123,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
               <a
                 key={lang}
                 href={`/${lang}`}
-                onClick={openLanguage}
+                onClick={saveAndOpen}
                 aria-current={lang === resume.lang ? "page" : undefined}
                 className="rounded-md px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-[#172a3a]"
               >
@@ -152,10 +152,17 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
               </button>
             </>
           )}
+          <a
+            href={`/${resume.lang}/themes`}
+            onClick={saveAndOpen}
+            className="ml-auto rounded-md px-3 py-2 hover:bg-white/10"
+          >
+            ดูธีม
+          </a>
           <button
             type="button"
             onClick={lock}
-            className="ml-auto rounded-md px-3 py-2 hover:bg-white/10"
+            className="rounded-md px-3 py-2 hover:bg-white/10"
           >
             ล็อก
           </button>

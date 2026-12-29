@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Block } from "@/lib/blocks";
 import { isBlank, toRuns, type RichText } from "@/lib/resume";
 
-function Rich({ text }: { text: RichText }) {
+export function Rich({ text }: { text: RichText }) {
   return toRuns(text).map((run, i) => {
     const content = run.bold ? <strong>{run.text}</strong> : run.text;
     return run.href ? (
@@ -25,7 +25,7 @@ function Details({ lines }: { lines: RichText[] }) {
   );
 }
 
-function BlockView({ block, first }: { block: Block; first: boolean }) {
+export function BlockView({ block, first }: { block: Block; first: boolean }) {
   const props = { "data-block": block.id };
   const top = first ? "page-first" : "";
 
