@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshOffline } from "./offline";
+import { sendJson } from "./request";
 import { LANGS } from "./resume";
 import type { Settings, ThemeName } from "./themes";
 
@@ -17,13 +18,11 @@ export function useTheme(settings: Settings) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const send = useCallback(async (chosen: ThemeName) => {
-    const response = await fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: chosen } satisfies Settings),
-      // Lets the request finish when the page is being closed.
-      keepalive: true,
-    }).catch(() => null);
+    const settings: Settings = { theme: chosen };
+    // keepalive lets the request finish when the page is being closed.
+    const response = await sendJson("PUT", "/api/settings", settings, { keepalive: true }).catch(
+      () => null,
+    );
     if (!response?.ok) unsaved.current ??= chosen;
     setFailed(!response?.ok);
     if (response?.ok) LANGS.forEach((lang) => void refreshOffline(lang));

@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { done, fail } from "@/lib/api";
 import { clearAttempts, takeAttempt } from "@/lib/attempts";
 import { createSession, deleteSession, isPinConfigured, verifyPin } from "@/lib/session";
 
 const bodySchema = z.object({ pin: z.string().min(1).max(64) });
-
-const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 /** Unlock with the PIN. */
 export async function POST(request: Request) {
@@ -18,11 +17,11 @@ export async function POST(request: Request) {
 
   clearAttempts(client);
   await createSession();
-  return new Response(null, { status: 204 });
+  return done();
 }
 
 /** Lock this device. */
 export async function DELETE() {
   await deleteSession();
-  return new Response(null, { status: 204 });
+  return done();
 }

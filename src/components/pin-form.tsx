@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { OFFLINE, readJson, sendJson } from "@/lib/request";
 
 /** The shortest PIN that scripts/set-pin.mjs accepts. */
 const MIN_LENGTH = 8;
@@ -34,13 +35,9 @@ export function PinForm() {
     sending.current = true;
     setBusy(true);
     setError("");
-    let message = "เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ต";
+    let message = OFFLINE;
     try {
-      const response = await fetch("/api/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
-      });
+      const response = await sendJson("POST", "/api/session", { pin });
       if (response.ok) {
         window.localStorage.setItem(LENGTH_KEY, String(pin.length));
         return window.location.reload();
@@ -48,7 +45,7 @@ export function PinForm() {
       // The PIN may have changed, and be longer now.
       if (response.status === 401) window.localStorage.removeItem(LENGTH_KEY);
       // The Vercel Firewall answers 429 without a JSON body.
-      const body = await response.json().catch(() => null);
+      const body = await readJson(response);
       message =
         body?.error ??
         (response.status === 429

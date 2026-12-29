@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState } from "react";
 import { MAX_BACKUP_BYTES, parseBackup, type Backup } from "@/lib/backup";
+import { OFFLINE, problemOf, readJson, sendJson } from "@/lib/request";
 import { THEMES } from "@/lib/themes";
-
-async function answerOf(response: Response) {
-  const answer = await response.json().catch(() => null);
-  return answer?.error ?? `server ตอบ ${response.status}`;
-}
-
-const OFFLINE = "เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ต";
+import { Dialog, DialogButton, FileInput } from "./dialog";
 
 /** The day here, not in UTC, as 2026-12-31. */
 const today = () => new Date().toLocaleDateString("sv-SE");
@@ -41,8 +36,6 @@ export function BackupDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => dialogRef.current!.showModal(), []);
-
   /** Runs one step at a time. A step returns what went wrong, or null. */
   async function run(step: () => Promise<string | null>) {
     setBusy(true);
@@ -59,7 +52,7 @@ export function BackupDialog({
         return "มีส่วนที่ยังบันทึกขึ้นเว็บไม่ได้ กรุณาบันทึกทั้งสองภาษาก่อนแล้วสำรองใหม่";
       }
       const response = await fetch("/api/backup");
-      if (!response.ok) return answerOf(response);
+      if (!response.ok) return problemOf(response, await readJson(response));
       download(JSON.stringify(await response.json(), null, 2));
       setMessage("สร้างไฟล์สำรองแล้ว อยู่ในโฟลเดอร์ดาวน์โหลด");
       return null;
@@ -67,53 +60,34 @@ export function BackupDialog({
 
   const restore = () =>
     run(async () => {
-      const response = await fetch("/api/backup", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(backup),
-      });
-      if (!response.ok) return answerOf(response);
+      const response = await sendJson("PUT", "/api/backup", backup);
+      if (!response.ok) return problemOf(response, await readJson(response));
       onRestored();
       return null;
     });
 
-  async function pick(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
+  async function pick(file: File) {
     setMessage("");
     setError("");
     const read = file.size <= MAX_BACKUP_BYTES ? parseBackup(await file.text()) : null;
     setBackup(read);
     if (!read) setError("ไฟล์นี้ไม่ใช่ไฟล์สำรองของแอปนี้ หรือไฟล์เสีย");
-    // Choosing the same file again has to count as a change.
-    input.value = "";
   }
 
-  const quiet = "min-h-11 rounded-md border border-[#8295a2] px-4 hover:bg-[#eef2f5] disabled:opacity-50";
-  const strong =
-    "min-h-11 rounded-md bg-[#172a3a] px-4 font-bold text-white hover:bg-[#274f68] disabled:opacity-50";
-
   return (
-    <dialog
+    <Dialog
       ref={dialogRef}
-      aria-labelledby="backup-title"
+      title="สำรองข้อมูล"
+      busy={busy}
       onClose={onClose}
-      onCancel={(event) => busy && event.preventDefault()}
-      className="no-print m-auto w-[min(24rem,calc(100vw-2rem))] rounded-xl p-5 text-sm text-[#172a3a] backdrop:bg-[#172a3a]/60"
+      className="w-[min(24rem,calc(100vw-2rem))]"
     >
-      <h2 id="backup-title" className="text-lg font-bold">
-        สำรองข้อมูล
-      </h2>
-      <input
+      <FileInput
         ref={inputRef}
-        type="file"
+        label="ไฟล์สำรอง"
         // Some phones do not know .json files, and would not let them be chosen.
         accept=".json,application/json,text/plain,application/octet-stream"
-        aria-label="ไฟล์สำรอง"
-        onChange={(event) => void pick(event)}
-        className="sr-only"
-        tabIndex={-1}
+        onPick={(file) => void pick(file)}
       />
 
       {backup ? (
@@ -157,23 +131,23 @@ export function BackupDialog({
         {error}
       </p>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" disabled={busy} onClick={() => dialogRef.current!.close()} className={quiet}>
+        <DialogButton disabled={busy} onClick={() => dialogRef.current!.close()}>
           {backup ? "ยกเลิก" : "ปิด"}
-        </button>
+        </DialogButton>
         {!backup && (
-          <button type="button" disabled={busy} onClick={() => inputRef.current!.click()} className={quiet}>
+          <DialogButton disabled={busy} onClick={() => inputRef.current!.click()}>
             กู้คืนจากไฟล์
-          </button>
+          </DialogButton>
         )}
-        <button type="button" disabled={busy} onClick={() => void make()} className={backup ? quiet : strong}>
+        <DialogButton disabled={busy} onClick={() => void make()} strong={!backup}>
           {backup ? "สำรองฉบับตอนนี้" : "สร้างไฟล์สำรอง"}
-        </button>
+        </DialogButton>
         {backup && (
-          <button type="button" disabled={busy} onClick={() => void restore()} className={strong}>
+          <DialogButton disabled={busy} onClick={() => void restore()} strong>
             {busy ? "รอสักครู่…" : "แทนที่ทั้งหมด"}
-          </button>
+          </DialogButton>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

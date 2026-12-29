@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   firstCrop,
   MAX_ZOOM,
@@ -18,6 +11,8 @@ import {
   type Crop,
   type Photo,
 } from "@/lib/photo";
+import { OFFLINE, problemOf, readJson, sendJson } from "@/lib/request";
+import { Dialog, DialogButton, FileInput } from "./dialog";
 
 /** Below this, the photo looks blurred on paper. */
 const SHARP_PIXELS = 300;
@@ -57,16 +52,10 @@ function draw({ image }: Picked, { x, y, side }: Crop) {
 
 async function send(photo: Photo): Promise<string | null> {
   try {
-    const response = await fetch("/api/photo", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ photo }),
-    });
-    if (response.ok) return null;
-    const answer = await response.json().catch(() => null);
-    return answer?.error ?? `server ตอบ ${response.status}`;
+    const response = await sendJson("PUT", "/api/photo", { photo });
+    return response.ok ? null : problemOf(response, await readJson(response));
   } catch {
-    return "เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ต";
+    return OFFLINE;
   }
 }
 
@@ -89,15 +78,11 @@ export function PhotoDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => dialogRef.current!.showModal(), []);
   useEffect(() => () => {
     if (picked) URL.revokeObjectURL(picked.image.src);
   }, [picked]);
 
-  async function pick(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
+  async function pick(file: File) {
     setError("");
     try {
       const next = await read(file);
@@ -106,8 +91,6 @@ export function PhotoDialog({
     } catch {
       setError("เปิดรูปนี้ไม่ได้ กรุณาใช้ไฟล์ JPG หรือ PNG");
     }
-    // Choosing the same file again has to count as a change.
-    input.value = "";
   }
 
   async function save(next: Photo) {
@@ -152,29 +135,20 @@ export function PhotoDialog({
   }
 
   const percent = (pixels: number) => `${(pixels / crop.side) * 100}%`;
-  const quiet = "min-h-11 rounded-md border border-[#8295a2] px-4 hover:bg-[#eef2f5] disabled:opacity-50";
-  const strong =
-    "min-h-11 rounded-md bg-[#172a3a] px-4 font-bold text-white hover:bg-[#274f68] disabled:opacity-50";
 
   return (
-    <dialog
+    <Dialog
       ref={dialogRef}
-      aria-labelledby="photo-title"
+      title="รูปใน resume"
+      busy={busy}
       onClose={onClose}
-      onCancel={(event) => busy && event.preventDefault()}
-      className="no-print m-auto w-[min(22rem,calc(100vw-2rem))] rounded-xl p-5 text-sm text-[#172a3a] backdrop:bg-[#172a3a]/60"
+      className="w-[min(22rem,calc(100vw-2rem))]"
     >
-      <h2 id="photo-title" className="text-lg font-bold">
-        รูปใน resume
-      </h2>
-      <input
+      <FileInput
         ref={inputRef}
-        type="file"
+        label="ไฟล์รูป"
         accept="image/*"
-        aria-label="ไฟล์รูป"
-        onChange={(event) => void pick(event)}
-        className="sr-only"
-        tabIndex={-1}
+        onPick={(file) => void pick(file)}
       />
 
       {picked ? (
@@ -240,37 +214,30 @@ export function PhotoDialog({
       </p>
       <div className="mt-2 flex flex-wrap justify-end gap-2">
         {photo && !picked && (
-          <button type="button" disabled={busy} onClick={remove} className={`${quiet} mr-auto`}>
+          <DialogButton disabled={busy} onClick={remove} className="mr-auto">
             ลบรูป
-          </button>
+          </DialogButton>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => dialogRef.current!.close()}
-          className={quiet}
-        >
+        <DialogButton disabled={busy} onClick={() => dialogRef.current!.close()}>
           ยกเลิก
-        </button>
-        <button
-          type="button"
+        </DialogButton>
+        <DialogButton
           disabled={busy}
           onClick={() => inputRef.current!.click()}
-          className={picked ? quiet : strong}
+          strong={!picked}
         >
           {picked || photo ? "เลือกรูปใหม่" : "เลือกรูป"}
-        </button>
+        </DialogButton>
         {picked && (
-          <button
-            type="button"
+          <DialogButton
             disabled={busy}
             onClick={() => void save(draw(picked, crop))}
-            className={strong}
+            strong
           >
             {busy ? "กำลังบันทึก…" : "ใช้รูปนี้"}
-          </button>
+          </DialogButton>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

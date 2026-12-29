@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PinForm } from "@/components/pin-form";
 import { ResumeApp } from "@/components/resume-app";
-import { loadPhoto, loadResume, loadSettings } from "@/lib/load-resume";
+import { loadPhoto, loadResume, loadSettings } from "@/lib/content";
 import { isLang } from "@/lib/resume";
 import { pageViewport } from "@/lib/page-viewport";
 import { hasSession } from "@/lib/session";

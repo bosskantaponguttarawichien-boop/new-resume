@@ -1,4 +1,4 @@
-export type Measured = {
+type Measured = {
   height: number;
   keepWithNext?: boolean;
   startOnNewPage?: boolean;

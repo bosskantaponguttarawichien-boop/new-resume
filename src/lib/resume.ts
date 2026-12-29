@@ -47,7 +47,7 @@ const jobSchema = z.object({
   projects: z.array(projectSchema),
 });
 
-export const sectionSchema = z.discriminatedUnion("type", [
+const sectionSchema = z.discriminatedUnion("type", [
   z.object({ ...sectionBase, type: z.literal("text"), text: richTextSchema }),
   z.object({
     ...sectionBase,
