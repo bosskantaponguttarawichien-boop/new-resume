@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, readStored, readTheme, sample, sendPin, store, storePhoto, storeTheme, TEST_PIN, unlock } from "./helpers";
+import { chooseTheme, long, open, readStored, readTheme, sample, sendPin, store, storePhoto, storeTheme, TEST_PIN, unlock } from "./helpers";
 import { letters, readPdf, screenPages } from "./pdf";
 
 const THEMES = {
@@ -11,8 +11,6 @@ const THEMES = {
   tiles: "โมเสก",
 };
 
-const choose = (page: Page, name: string) =>
-  page.getByRole("group", { name: "ธีม" }).getByRole("button", { name }).click();
 
 test.beforeEach(async ({ context }, info) => {
   storeTheme("plain");
@@ -39,7 +37,7 @@ test.describe("on a tablet", () => {
         await open(page, lang);
 
         for (const [theme, name] of Object.entries(THEMES)) {
-          await choose(page, name);
+          await chooseTheme(page, name);
           await expect(page.locator(`.theme-${theme}[data-page]`).first()).toBeVisible();
           await page.evaluate(() => document.fonts.ready);
           await page.waitForTimeout(150);
@@ -86,14 +84,14 @@ test.describe("on a tablet", () => {
 
   test("a chosen theme is there again next time, also in the other language", async ({ page }) => {
     await open(page, "th");
-    await choose(page, "ขาวดำ");
+    await chooseTheme(page, "ขาวดำ");
     // Leaving at once must not lose the choice.
     await page.getByRole("link", { name: "English" }).click();
     await expect(page.locator(".theme-mono[data-page]").first()).toContainText(sample("en").title);
     expect(readTheme()).toBe("mono");
     expect(readStored("th")).toEqual(sample("th"));
 
-    await choose(page, "เรียบ");
+    await chooseTheme(page, "เรียบ");
     await expect.poll(readTheme).toBe("plain");
     await page.reload();
     await expect(page.locator("[data-page]").first()).toBeVisible();
@@ -103,7 +101,7 @@ test.describe("on a tablet", () => {
   test("says so when the theme could not be saved", async ({ page }) => {
     await open(page, "th");
     await page.route("**/api/settings", (route) => route.fulfill({ status: 502 }));
-    await choose(page, "โมเสก");
+    await chooseTheme(page, "โมเสก");
     await expect(page.getByText("ยังบันทึกธีมไม่ได้")).toBeVisible();
     await expect(page.locator(".theme-tiles[data-page]").first()).toBeVisible();
   });
@@ -122,7 +120,7 @@ test("the theme can only be saved with the PIN, and only a known one", async ({ 
 test("opens in the plain theme when the stored one is unknown", async ({ page }) => {
   storeTheme("gone");
   await open(page, "th");
-  await expect(page.getByRole("button", { name: "เรียบ" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("combobox", { name: "ธีม" })).toHaveValue("plain");
 });
 
 test("old links to the themes page still work", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, sample, store, storeTheme, unlock } from "./helpers";
+import { revealActions, long, open, sample, store, storeTheme, unlock } from "./helpers";
 
 test.use({ serviceWorkers: "allow", viewport: { width: 1280, height: 900 } });
 
@@ -23,8 +23,8 @@ test("the browser accepts it as an app, with icons", async ({ page, request }) =
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(href!)).json();
   // Android paints the bottom bar like the background and the top bar like the header.
-  expect(manifest.theme_color).toBe("#e9edf0");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#172a3a");
+  expect(manifest.theme_color).toBe("#eef2f7");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
   for (const { src, sizes } of manifest.icons) {
     const png = await (await request.get(src)).body();
     expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(sizes);
@@ -79,6 +79,7 @@ test("offline edits are kept and saved once back online", async ({ page, context
 test("locking removes the resume from the device", async ({ page, context }) => {
   await open(page, "th");
   await expect.poll(() => keptPages(page)).toEqual(ALL);
+  await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await expect.poll(() => keptPages(page)).toEqual([]);
@@ -102,7 +103,7 @@ test.describe("on a phone", () => {
   test("the buttons fit on one line", async ({ page }) => {
     await page.goto("/en");
     const middle = async (name: string) => {
-      const box = (await page.getByRole("banner").getByText(name, { exact: true }).boundingBox())!;
+      const box = (await page.getByRole("banner").getByRole(name === "English" ? "link" : "button", { name, exact: true }).boundingBox())!;
       return Math.round(box.y + box.height / 2);
     };
     await expect(page.getByRole("status")).toHaveText(/หน้า$/);

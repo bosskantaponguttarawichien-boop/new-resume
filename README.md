@@ -22,9 +22,11 @@ in `samples/` are shown. The tests only use those.
 - Changes are kept in the browser at once, and sent to the server 30 seconds after typing stops, with the save button or Ctrl/Cmd+S, or when the page closes. The free Blob plan allows about 2,000 writes a month, so do not save more often.
 - Each save names the version it started from. When another device saved in between, the app asks which one to keep.
 
+The lower-right controls zoom the on-screen pages relative to their fitted size. Click the percentage to fit them again. PDF export always uses A4.
+
 ## Themes
 
-The theme is chosen at the top of the page, and shared by both languages and all devices
+Choose the theme in the document sidebar, or in the toolbar menu on a touch device or narrow window. The choice is shared by both languages and all devices
 (`settings.json`, next to the resumes). Text is edited on the plain page. In the other themes, click a
 text to go to it there; on wide screens both show side by side.
 
@@ -33,7 +35,7 @@ the resumes). Without one, its place is left empty in the PDF.
 
 ## Backup
 
-สำรอง at the top of the page saves both resumes, the theme and the photo to one file, and brings them
+สำรอง in the toolbar menu saves both resumes, the theme and the photo to one file, and brings them
 back from it. The file is not encrypted.
 
 ## Installed app and offline use

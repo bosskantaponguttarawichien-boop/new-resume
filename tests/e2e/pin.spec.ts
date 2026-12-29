@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sample, sendPin, store, storeTheme, TEST_PIN, unlock } from "./helpers";
+import { revealActions, sample, sendPin, store, storeTheme, TEST_PIN, unlock } from "./helpers";
 
 const resume = sample("th");
 const secrets = [resume.name, resume.contact as string, resume.sections[0].heading];
@@ -46,7 +46,7 @@ test("a made-up session cookie does not work", async ({ context, request }) => {
 test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "ui" });
   await page.goto("/th");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#e9edf0");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#eef2f7");
   await tap(page, "000000009");
   await page.getByRole("button", { name: "ลบ" }).click();
   await expect(page.locator("[data-filled]")).toHaveAttribute("data-filled", "8");
@@ -63,6 +63,7 @@ test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) =
   const cookie = (await page.context().cookies()).find((c) => c.name === "session");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
+  await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   expect(leaks(await page.content())).toEqual([]);
@@ -74,10 +75,12 @@ test("opens by itself after the last digit, once the device knows the length", a
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await page.keyboard.type(TEST_PIN);
   await page.keyboard.press("Enter");
+  await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
   await tap(page, TEST_PIN);
   await expect(page.locator(".ProseMirror")).toBeVisible();
+  await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
   // After a wrong PIN it waits for the button, in case the new PIN is longer.

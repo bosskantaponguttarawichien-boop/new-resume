@@ -17,7 +17,7 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
 };
 
 export function HeaderButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10" {...props} />;
+  return <button type="button" className="action-item" {...props} />;
 }
 
 /** Full page loads: the router could show an older copy of the resume. */
@@ -29,16 +29,16 @@ export function LanguageNav({
   onOpen: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   return (
-    <nav className="flex sm:gap-1" aria-label="ภาษาของ resume">
+    <nav className="lang-nav" aria-label="ภาษาของ resume">
       {LANGS.map((lang) => (
         <a
           key={lang}
           href={`/${lang}`}
           onClick={onOpen}
           aria-current={lang === current ? "page" : undefined}
-          className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-[#172a3a]"
+          aria-label={LANG_NAMES[lang]}
         >
-          {LANG_NAMES[lang]}
+          {lang.toUpperCase()}
         </a>
       ))}
     </nav>
@@ -59,7 +59,7 @@ export function SaveControls({ autosave }: { autosave: Autosave }) {
         // Keeps the cursor in the text, so typing and undo go on after saving.
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => void autosave.save()}
-        className="rounded-md border border-white/40 px-3 py-2 hover:bg-white/10 disabled:opacity-50"
+        className="save-action"
       >
         บันทึก
       </button>
@@ -73,27 +73,6 @@ export function InstallButton() {
   return installable && <HeaderButton onClick={() => void install()}>ติดตั้งแอป</HeaderButton>;
 }
 
-/** An icon on phones, where the text does not fit. */
-export function BackupButton({ onClick }: { onClick: () => void }) {
-  return (
-    <HeaderButton onClick={onClick}>
-      <span className="sr-only sm:not-sr-only">สำรอง</span>
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="size-5 sm:hidden"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 4v10M8 10.500l4 4 4-4M4 16v3a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-3" />
-      </svg>
-    </HeaderButton>
-  );
-}
-
 /** Switches between the editor and the chosen theme. */
 export function ViewSwitch({
   editing,
@@ -103,14 +82,13 @@ export function ViewSwitch({
   onChange: (editing: boolean) => void;
 }) {
   return (
-    <div role="group" aria-label="มุมมอง" className="flex shrink-0 gap-1">
+    <div role="group" aria-label="มุมมอง" className="view-switch">
       {[true, false].map((edit) => (
         <button
           key={String(edit)}
           type="button"
           aria-pressed={edit === editing}
           onClick={() => onChange(edit)}
-          className="min-h-10 rounded-md border border-white/40 px-3 hover:bg-white/10 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-[#172a3a]"
         >
           {edit ? "แก้ข้อความ" : "ดูตามธีม"}
         </button>
