@@ -24,6 +24,15 @@ export function storeTheme(theme: string) {
   writeFileSync(path.join(CONTENT_DIR, "settings.json"), JSON.stringify({ theme }));
 }
 
+/** The stored photo, or none. */
+export function storePhoto(photo: string | null) {
+  mkdirSync(CONTENT_DIR, { recursive: true });
+  writeFileSync(path.join(CONTENT_DIR, "photo.json"), JSON.stringify({ photo }));
+}
+
+export const readPhoto = (): string | null =>
+  JSON.parse(readFileSync(path.join(CONTENT_DIR, "photo.json"), "utf8")).photo;
+
 export const readTheme = () =>
   JSON.parse(readFileSync(path.join(CONTENT_DIR, "settings.json"), "utf8")).theme;
 

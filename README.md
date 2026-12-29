@@ -26,8 +26,10 @@ in `samples/` are shown. The tests only use those.
 
 The theme is chosen at the top of the page, and shared by both languages and all devices
 (`settings.json`, next to the resumes). Text is edited on the plain page. In the other themes, click a
-text to go to it there; on wide screens both show side by side. The photo is still a placeholder,
-which is left out of the PDF.
+text to go to it there; on wide screens both show side by side.
+
+The photo is cropped on the device, and only the cropped part is stored (`photo.json`, as private as
+the resumes). Without one, its place is left empty in the PDF.
 
 ## Installed app and offline use
 

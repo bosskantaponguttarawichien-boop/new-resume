@@ -1,14 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import { Autosave, clearDrafts, hasDrafts, type SaveResult, type SaveStatus } from "@/lib/autosave";
 import { canInstall, install, subscribeInstall } from "@/lib/install";
 import { forgetOffline, keepForOffline, refreshOffline } from "@/lib/offline";
+import type { Photo } from "@/lib/photo";
 import { LANGS, storedResumeSchema, type StoredResume } from "@/lib/resume";
 import type { Settings } from "@/lib/themes";
 import { useTheme } from "@/lib/use-theme";
 import { Paper } from "./paper";
+import { PhotoDialog } from "./photo-dialog";
 import { ThemePaper } from "./theme-paper";
 import { ThemePicker } from "./theme-picker";
 
@@ -64,7 +66,15 @@ const storage = {
   removeItem: (key: string) => window.localStorage.removeItem(key),
 };
 
-export function ResumeApp({ stored, settings }: { stored: StoredResume; settings: Settings }) {
+export function ResumeApp({
+  stored,
+  settings,
+  photo: storedPhoto,
+}: {
+  stored: StoredResume;
+  settings: Settings;
+  photo: Photo;
+}) {
   const [autosave] = useState(() => new Autosave(stored, { storage, send }));
   const { resume, status, error, revision } = useSyncExternalStore(
     autosave.subscribe,
@@ -87,6 +97,8 @@ export function ResumeApp({ stored, settings }: { stored: StoredResume; settings
   const themeResume = useDeferredValue(resume);
   const [editing, setEditing] = useState(false);
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
+  const [photo, setPhoto] = useState(storedPhoto);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = canEdit && (!columns || editing);
@@ -158,6 +170,13 @@ export function ResumeApp({ stored, settings }: { stored: StoredResume; settings
     setEditing(true);
     setGoTo({ part });
   }, []);
+
+  const openPhoto = useCallback(() => setPhotoOpen(true), []);
+
+  function photoSaved(next: Photo) {
+    setPhoto(next);
+    LANGS.forEach((lang) => void refreshOffline(lang));
+  }
 
   async function lock() {
     await saveTheme();
@@ -241,8 +260,17 @@ export function ResumeApp({ stored, settings }: { stored: StoredResume; settings
         </div>
         <div className="flex items-center gap-4 px-2 pb-2 sm:px-4">
           <ThemePicker theme={theme} onChoose={chooseTheme} />
+          {columns && (
+            <button
+              type="button"
+              onClick={openPhoto}
+              className="ml-auto min-h-10 shrink-0 rounded-md border border-white/40 px-3 hover:bg-white/10"
+            >
+              {photo ? "เปลี่ยนรูป" : "ใส่รูป"}
+            </button>
+          )}
           {columns && canEdit && (
-            <div role="group" aria-label="มุมมอง" className="ml-auto flex shrink-0 gap-1">
+            <div role="group" aria-label="มุมมอง" className="flex shrink-0 gap-1">
               {[true, false].map((edit) => (
                 <button
                   key={String(edit)}
@@ -306,16 +334,25 @@ export function ResumeApp({ stored, settings }: { stored: StoredResume; settings
           />
         )}
         {columns && (
-          <ThemePaper
-            key={columns}
-            resume={themeResume}
-            theme={columns}
-            onPageCount={setThemePages}
-            onPick={canEdit ? editPart : undefined}
-            className={showEditor && editorReady ? "beside-editor" : ""}
-          />
+          <div
+            className={`contents ${photo ? "has-photo" : "no-photo"}`}
+            style={photo ? ({ "--photo": `url("${photo}")` } as CSSProperties) : undefined}
+          >
+            <ThemePaper
+              key={columns}
+              resume={themeResume}
+              theme={columns}
+              onPageCount={setThemePages}
+              onPick={canEdit ? editPart : undefined}
+              onPickPhoto={openPhoto}
+              className={showEditor && editorReady ? "beside-editor" : ""}
+            />
+          </div>
         )}
       </main>
+      {photoOpen && (
+        <PhotoDialog photo={photo} onSaved={photoSaved} onClose={() => setPhotoOpen(false)} />
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, readStored, readTheme, sample, sendPin, store, storeTheme, TEST_PIN, unlock } from "./helpers";
+import { long, open, readStored, readTheme, sample, sendPin, store, storePhoto, storeTheme, TEST_PIN, unlock } from "./helpers";
 import { letters, readPdf, screenPages } from "./pdf";
 
 const THEMES = {
@@ -16,6 +16,7 @@ const choose = (page: Page, name: string) =>
 
 test.beforeEach(async ({ context }, info) => {
   storeTheme("plain");
+  storePhoto(null);
   store(sample("th"));
   store(sample("en"));
   await unlock(context, `themes-${info.testId}`);
