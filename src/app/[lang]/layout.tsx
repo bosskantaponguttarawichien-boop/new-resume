@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Thai } from "next/font/google";
 import "../globals.css";
+import { Pwa } from "@/components/pwa";
 import { LANGS } from "@/lib/resume";
 
 // adjustFontFallback is off because the generated Arial fallback has Thai glyphs on
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
   title: "Resume",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Resume" },
+  // Safari would turn phone numbers into links, and change how they look.
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = { themeColor: "#172a3a" };
@@ -34,7 +37,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   return (
     <html lang={lang} className={`${latin.variable} ${thai.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Pwa />
+      </body>
     </html>
   );
 }

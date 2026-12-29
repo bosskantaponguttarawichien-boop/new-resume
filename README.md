@@ -27,6 +27,12 @@ in `samples/` are shown. The tests only use those.
 `/th/themes` and `/en/themes` show the saved resume in six two-column themes, to choose from. They
 cannot be edited there yet, and the photo is a placeholder.
 
+## Installed app and offline use
+
+`public/sw.js` keeps the pages on each device after the PIN, so the app opens without internet. The
+kept pages go away when the device is locked, when its session has ended, or after 30 days. The app
+icon is `src/app/icon.svg`; the PNG files in `public/icons/` and `src/app/` are made from it.
+
 ## Deploying
 
 Pushing to `main` deploys to production. This repository is public: never commit resume content.

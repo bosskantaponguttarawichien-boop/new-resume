@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { Autosave, clearDrafts, hasDrafts, type SaveResult, type SaveStatus } from "@/lib/autosave";
+import { canInstall, install, subscribeInstall } from "@/lib/install";
+import { forgetOffline, keepForOffline, refreshOffline } from "@/lib/offline";
 import { LANGS, storedResumeSchema, type StoredResume } from "@/lib/resume";
 import { Paper } from "./paper";
 
@@ -20,6 +22,8 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   failed: "บันทึกไม่สำเร็จ",
   conflict: "มีฉบับใหม่กว่าจากเครื่องอื่น",
 };
+
+const REFRESH_AFTER_MS = 5 * 60 * 1000;
 
 const CAN_EDIT = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
 
@@ -64,6 +68,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
     autosave.getState,
   );
   const canEdit = useCanEdit();
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false);
   const [editorReady, setEditorReady] = useState(false);
   const [pages, setPages] = useState<number[][]>([]);
   const pending = status !== "saved";
@@ -91,6 +96,31 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
     };
   }, [autosave]);
 
+  useEffect(() => {
+    void keepForOffline();
+  }, []);
+
+  const lastStatus = useRef(status);
+  useEffect(() => {
+    // Without this, the app would open with the text from before the save when offline.
+    if (lastStatus.current === "saving" && status === "saved") void refreshOffline(resume.lang);
+    lastStatus.current = status;
+  }, [status, resume.lang]);
+
+  useEffect(() => {
+    // An installed app can stay open for days, while the resume is edited on a computer.
+    if (canEdit) return;
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > REFRESH_AFTER_MS && navigator.onLine) {
+        if (autosave.getState().status === "saved") window.location.reload();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [autosave, canEdit]);
+
   /** Saves first, so the page that opens next does not start from an older version. */
   async function saveAndOpen(event: MouseEvent<HTMLAnchorElement>) {
     if (!pending || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -109,6 +139,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
     const response = await fetch("/api/session", { method: "DELETE" }).catch(() => null);
     if (!response?.ok) return window.alert("ล็อกไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่");
     clearDrafts(window.localStorage);
+    await forgetOffline();
     // A full reload also drops the resume from memory.
     window.location.reload();
   }
@@ -152,10 +183,20 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
               </button>
             </>
           )}
+          <span className="ml-auto" />
+          {installable && (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="rounded-md px-3 py-2 hover:bg-white/10"
+            >
+              ติดตั้งแอป
+            </button>
+          )}
           <a
             href={`/${resume.lang}/themes`}
             onClick={saveAndOpen}
-            className="ml-auto rounded-md px-3 py-2 hover:bg-white/10"
+            className="rounded-md px-3 py-2 hover:bg-white/10"
           >
             ดูธีม
           </a>
