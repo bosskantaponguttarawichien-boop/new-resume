@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { unlock } from "./helpers";
+import { long, open, sample, store, unlock } from "./helpers";
+
+// A tablet: it shows the pages themselves. The editor has its own tests.
+test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
 
 // Each test uses its own address, so unlocking never runs into the attempt limit.
 test.beforeEach(({ context }, info) => unlock(context, `pdf-${info.testId}`));
@@ -14,16 +17,6 @@ const letters = (text: string) =>
     .normalize("NFKC")
     .replace(/[\s•]/g, "")
     .replace(/([\u0E48-\u0E4B])\u0E4D/g, "\u0E4D$1");
-
-async function open(page: Page, lang: string, long: boolean) {
-  await page.goto(`/${lang}`);
-  await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
-  if (long) {
-    await page.getByRole("checkbox").check();
-    // The last repeated job is only there once the longer content has been paginated.
-    await expect(page.locator('.page-stack [data-block="experience/scb-3"]')).toBeVisible();
-  }
-}
 
 const screenPages = (page: Page) =>
   page.locator(".page").evaluateAll((pages) => pages.map((p) => p.textContent ?? ""));
@@ -41,12 +34,15 @@ async function readPdf(data: Buffer) {
   return pages;
 }
 
-for (const lang of ["th", "en"]) {
-  for (const long of [false, true]) {
-    test(`${lang} ${long ? "long" : "normal"}: the PDF matches the screen`, async ({ page }, info) => {
-      await open(page, lang, long);
+for (const lang of ["th", "en"] as const) {
+  for (const size of ["normal", "long"]) {
+    const resume = size === "long" ? long(sample(lang)) : sample(lang);
+
+    test(`${lang} ${size}: the PDF matches the screen`, async ({ page }, info) => {
+      store(resume);
+      await open(page, lang);
       const onScreen = await screenPages(page);
-      if (long) expect(onScreen.length).toBeGreaterThan(1);
+      if (size === "long") expect(onScreen.length).toBeGreaterThan(1);
 
       const path = info.outputPath(`${lang}.pdf`);
       const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true, path }));
@@ -59,8 +55,9 @@ for (const lang of ["th", "en"]) {
       });
     });
 
-    test(`${lang} ${long ? "long" : "normal"}: nothing is lost, cut off or left hanging`, async ({ page }) => {
-      await open(page, lang, long);
+    test(`${lang} ${size}: nothing is lost, cut off or left hanging`, async ({ page }) => {
+      store(resume);
+      await open(page, lang);
       const result = await page.evaluate(() => {
         const ids = (root: string) =>
           [...document.querySelectorAll(`${root} [data-block]`)].map((e) => e.getAttribute("data-block"));
@@ -89,12 +86,13 @@ for (const lang of ["th", "en"]) {
 }
 
 test("a phone-sized screen fits the paper and keeps the same pages", async ({ page }) => {
-  await open(page, "th", true);
-  const desktop = await screenPages(page);
+  store(long(sample("th")));
+  await open(page, "th");
+  const tablet = await screenPages(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "th", true);
-  expect(await screenPages(page)).toEqual(desktop);
+  await open(page, "th");
+  expect(await screenPages(page)).toEqual(tablet);
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(390);
 });

@@ -1,10 +1,14 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { sendPin, TEST_PIN, unlock } from "./helpers";
+import { sample, sendPin, store, TEST_PIN, unlock } from "./helpers";
 
-const resume = JSON.parse(readFileSync("content/resume-th.json", "utf8"));
-const secrets: string[] = [resume.name, resume.contact, resume.sections[0].heading];
+const resume = sample("th");
+const secrets = [resume.name, resume.contact as string, resume.sections[0].heading];
 const leaks = (text: string) => secrets.filter((secret) => text.includes(secret));
+
+test.beforeAll(() => {
+  store(sample("th"));
+  store(sample("en"));
+});
 
 for (const path of ["/th", "/en"]) {
   test(`${path} sends nothing from the resume without the PIN`, async ({ request }) => {
@@ -19,6 +23,12 @@ for (const path of ["/th", "/en"]) {
     }
   });
 }
+
+test("saving is refused without the PIN", async ({ request }) => {
+  const response = await request.put("/api/resume/th", { data: { resume, etag: "any" } });
+  expect(response.status()).toBe(401);
+  expect(leaks(await response.text())).toEqual([]);
+});
 
 test("a made-up session cookie does not work", async ({ context, request }) => {
   const forged = "eyJhbGciOiJub25lIn0.eyJleHAiOjk5OTk5OTk5OTl9.";
@@ -37,10 +47,10 @@ test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) =
 
   await page.getByLabel("ใส่ PIN").fill(TEST_PIN);
   await page.getByRole("button", { name: "เปิด" }).click();
-  await expect(page.locator(".page").first()).toBeVisible();
+  await expect(page.locator(".ProseMirror")).toBeVisible();
 
   await page.reload();
-  await expect(page.locator(".page").first()).toBeVisible();
+  await expect(page.locator(".ProseMirror")).toBeVisible();
   const cookie = (await page.context().cookies()).find((c) => c.name === "session");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
