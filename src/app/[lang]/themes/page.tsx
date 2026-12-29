@@ -15,6 +15,7 @@ import { PinForm } from "@/components/pin-form";
 import { ThemePreview } from "@/components/theme-preview";
 import { loadResume } from "@/lib/load-resume";
 import { isLang } from "@/lib/resume";
+import { pageViewport } from "@/lib/page-viewport";
 import { hasSession } from "@/lib/session";
 import "./themes.css";
 
@@ -31,6 +32,8 @@ const prompt = Prompt({ variable: "--font-prompt", weight: ["400", "600", "700",
 const kanit = Kanit({ variable: "--font-kanit", weight: ["300", "500"], subsets: ["thai"], preload: false, adjustFontFallback: false });
 
 const fonts = [inter, montserrat, oswald, playfair, raleway, serifThai, poppins, tenor, prompt, kanit];
+
+export const generateViewport = pageViewport;
 
 export default async function ThemesPage({ params }: PageProps<"/[lang]/themes">) {
   const { lang } = await params;

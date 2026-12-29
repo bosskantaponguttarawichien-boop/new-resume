@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Noto_Sans, Noto_Sans_Thai } from "next/font/google";
 import "../globals.css";
 import { Pwa } from "@/components/pwa";
@@ -24,8 +24,6 @@ export const metadata: Metadata = {
   // Safari would turn phone numbers into links, and change how they look.
   formatDetection: { telephone: false },
 };
-
-export const viewport: Viewport = { themeColor: "#172a3a" };
 
 export const dynamicParams = false;
 

@@ -3,7 +3,10 @@ import { PinForm } from "@/components/pin-form";
 import { ResumeApp } from "@/components/resume-app";
 import { loadResume } from "@/lib/load-resume";
 import { isLang } from "@/lib/resume";
+import { pageViewport } from "@/lib/page-viewport";
 import { hasSession } from "@/lib/session";
+
+export const generateViewport = pageViewport;
 
 export default async function ResumePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;

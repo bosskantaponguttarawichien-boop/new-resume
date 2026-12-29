@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#e9edf0",
     // Android paints the bar under an installed app in this colour. The bar at the top follows
-    // the theme colour of the page itself, in [lang]/layout.tsx.
+    // the theme colour of the page itself, in lib/page-viewport.ts.
     theme_color: "#ffffff",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

@@ -23,6 +23,25 @@ body {
   font-family: var(--font-latin), var(--font-thai), sans-serif;
 }
 
+/* ---------- PIN ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pin-shake {
+    animation: pin-shake 0.35s ease-in-out;
+  }
+}
+
+@keyframes pin-shake {
+  20%,
+  60% {
+    transform: translateX(-10px);
+  }
+  40%,
+  80% {
+    transform: translateX(10px);
+  }
+}
+
 /* ---------- Paper ---------- */
 
 .paper-frame {
