@@ -147,16 +147,16 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
   return (
     <>
       <header className="no-print sticky top-0 z-10 bg-[#172a3a] text-sm text-white">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2 px-2 py-3 sm:gap-x-4 sm:px-4">
           {/* Full page loads: the router could show an older copy of the resume. */}
-          <nav className="flex gap-1" aria-label="ภาษาของ resume">
+          <nav className="flex sm:gap-1" aria-label="ภาษาของ resume">
             {LANGS.map((lang) => (
               <a
                 key={lang}
                 href={`/${lang}`}
                 onClick={saveAndOpen}
                 aria-current={lang === resume.lang ? "page" : undefined}
-                className="rounded-md px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-[#172a3a]"
+                className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-[#172a3a]"
               >
                 {LANG_NAMES[lang]}
               </a>
@@ -188,7 +188,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
             <button
               type="button"
               onClick={() => void install()}
-              className="rounded-md px-3 py-2 hover:bg-white/10"
+              className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10"
             >
               ติดตั้งแอป
             </button>
@@ -196,14 +196,14 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
           <a
             href={`/${resume.lang}/themes`}
             onClick={saveAndOpen}
-            className="rounded-md px-3 py-2 hover:bg-white/10"
+            className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10"
           >
             ดูธีม
           </a>
           <button
             type="button"
             onClick={lock}
-            className="rounded-md px-3 py-2 hover:bg-white/10"
+            className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10"
           >
             ล็อก
           </button>
@@ -211,7 +211,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
             type="button"
             disabled={pages.length === 0}
             onClick={() => window.print()}
-            className="rounded-md bg-white px-4 py-2 font-bold text-[#172a3a] hover:bg-white/90 disabled:opacity-50"
+            className="rounded-md bg-white px-3 py-2 sm:px-4 font-bold text-[#172a3a] hover:bg-white/90 disabled:opacity-50"
           >
             ส่งออก PDF
           </button>
