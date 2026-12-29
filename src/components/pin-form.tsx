@@ -96,14 +96,14 @@ export function PinForm() {
       key={digit}
       type="button"
       onClick={() => press(digit)}
-      className={`${KEY_CLASS} bg-[#eef2f5] text-3xl hover:bg-[#e1e8ed] active:bg-[#c3d0d9]`}
+      className={`${KEY_CLASS} bg-white text-3xl hover:bg-[#f6f8f9] active:bg-[#c3d0d9]`}
     >
       {digit}
     </button>
   );
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-white px-6 py-8 [@media(max-height:620px)]:py-3">
+    <main className="safe-screen grid min-h-dvh place-items-center px-6 py-8 [@media(max-height:620px)]:py-3">
       <section aria-labelledby="pin-title" className="flex flex-col items-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG needs no resizing */}
         <img src="/icon.svg" alt="" width={64} height={64} />
@@ -150,7 +150,7 @@ export function PinForm() {
             aria-label="ลบ"
             disabled={length === 0 || busy}
             onClick={erase}
-            className={`${KEY_CLASS} hover:bg-[#eef2f5] active:bg-[#c3d0d9] disabled:invisible`}
+            className={`${KEY_CLASS} hover:bg-white active:bg-[#c3d0d9] disabled:invisible`}
           >
             <svg aria-hidden viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M8.500 5H20a1.500 1.500 0 0 1 1.500 1.500v11A1.500 1.500 0 0 1 20 19H8.500L2.500 12z" />

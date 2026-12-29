@@ -146,7 +146,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-10 bg-[#172a3a] text-sm text-white">
+      <header className="safe-header no-print sticky top-0 z-10 bg-[#172a3a] text-sm text-white">
         <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2 px-2 py-3 sm:gap-x-4 sm:px-4">
           {/* Full page loads: the router could show an older copy of the resume. */}
           <nav className="flex sm:gap-1" aria-label="ภาษาของ resume">
@@ -239,7 +239,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
           </div>
         )}
       </header>
-      <main className="p-3 sm:p-6 print:p-0">
+      <main className="safe-main p-3 sm:p-6 print:p-0">
         {canEdit && (
           <ResumeEditor
             key={revision}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, sample, store, unlock } from "./helpers";
+import { long, open, sample, store, unlock } from "./helpers";
 
 test.use({ serviceWorkers: "allow", viewport: { width: 1280, height: 900 } });
 
@@ -21,8 +21,8 @@ test("the browser accepts it as an app, with icons", async ({ page, request }) =
   await open(page, "th");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(href!)).json();
-  // Android paints the bottom bar white and the top bar like the header.
-  expect(manifest.theme_color).toBe("#ffffff");
+  // Android paints the bottom bar like the background and the top bar like the header.
+  expect(manifest.theme_color).toBe("#e9edf0");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#172a3a");
   for (const { src, sizes } of manifest.icons) {
     const png = await (await request.get(src)).body();
@@ -109,5 +109,34 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("status")).toHaveText(/หน้า$/);
     expect(await middle("ส่งออก PDF")).toBe(await middle("English"));
     await page.screenshot({ path: test.info().outputPath("phone.png") });
+  });
+
+  test("nothing is hidden when the page is drawn behind the bars of the phone", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
+    const bars = { top: 40, bottom: 24 };
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: bars });
+    const edges = (selector: string) =>
+      page.locator(selector).evaluate((e) => {
+        const { top, bottom } = e.getBoundingClientRect();
+        return { top, bottom: innerHeight - bottom };
+      });
+
+    store(long(sample("th")));
+    for (const path of ["/th", "/th/themes"]) {
+      await page.goto(path);
+      await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
+      await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      expect((await edges("header.safe-header")).top).toBe(0);
+      const button = (await page.getByRole("button", { name: "ส่งออก PDF" }).boundingBox())!;
+      expect(button.y).toBeGreaterThanOrEqual(bars.top);
+      expect((await edges(".page-stack")).bottom).toBeGreaterThanOrEqual(bars.bottom);
+    }
+
+    await context.clearCookies();
+    await page.goto("/th");
+    const zero = (await page.getByRole("button", { name: "0", exact: true }).boundingBox())!;
+    expect(740 - zero.y - zero.height).toBeGreaterThanOrEqual(bars.bottom);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
   });
 });

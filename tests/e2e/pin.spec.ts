@@ -45,7 +45,7 @@ test("a made-up session cookie does not work", async ({ context, request }) => {
 test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "ui" });
   await page.goto("/th");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#e9edf0");
   await tap(page, "000000009");
   await page.getByRole("button", { name: "ลบ" }).click();
   await expect(page.locator("[data-filled]")).toHaveAttribute("data-filled", "8");

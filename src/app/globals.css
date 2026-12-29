@@ -23,6 +23,29 @@ body {
   font-family: var(--font-latin), var(--font-thai), sans-serif;
 }
 
+/* ---------- Bars of the phone ---------- */
+
+/* Borders, because a background also shows behind them. */
+@media screen {
+  .safe-header,
+  .safe-main,
+  .safe-screen {
+    border: 0 solid transparent;
+    border-right-width: env(safe-area-inset-right, 0px);
+    border-left-width: env(safe-area-inset-left, 0px);
+  }
+
+  .safe-header,
+  .safe-screen {
+    border-top-width: env(safe-area-inset-top, 0px);
+  }
+
+  .safe-main,
+  .safe-screen {
+    border-bottom-width: env(safe-area-inset-bottom, 0px);
+  }
+}
+
 /* ---------- PIN ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
