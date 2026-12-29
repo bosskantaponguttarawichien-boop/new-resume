@@ -1,0 +1,213 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { Autosave, clearDrafts, hasDrafts, type SaveResult, type SaveStatus } from "@/lib/autosave";
+import { LANGS, storedResumeSchema, type StoredResume } from "@/lib/resume";
+import { Paper } from "./paper";
+
+// Phones and tablets only show the resume, so they never download the editor.
+const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.ResumeEditor), {
+  ssr: false,
+});
+
+const LANG_NAMES = { th: "ไทย", en: "English" };
+
+const STATUS_TEXT: Record<SaveStatus, string> = {
+  saved: "บันทึกแล้ว",
+  dirty: "ยังไม่ได้บันทึก",
+  saving: "กำลังบันทึก…",
+  failed: "บันทึกไม่สำเร็จ",
+  conflict: "มีฉบับใหม่กว่าจากเครื่องอื่น",
+};
+
+const CAN_EDIT = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
+
+function useCanEdit() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(CAN_EDIT);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(CAN_EDIT).matches,
+    () => false,
+  );
+}
+
+async function send(body: StoredResume): Promise<SaveResult> {
+  const response = await fetch(`/api/resume/${body.resume.lang}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    // Lets the request finish when the page is being closed.
+    keepalive: true,
+  });
+  const answer = await response.json().catch(() => null);
+  if (response.ok && answer?.etag) return { ok: true, etag: answer.etag };
+  if (response.status === 409 && answer?.current) return { ok: false, current: answer.current };
+  return { ok: false, error: answer?.error ?? `server ตอบ ${response.status}` };
+}
+
+/** Server rendering has no browser storage; nothing is read or written there. */
+const storage = {
+  getItem: (key: string) => window.localStorage.getItem(key),
+  setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
+  removeItem: (key: string) => window.localStorage.removeItem(key),
+};
+
+export function ResumeApp({ stored }: { stored: StoredResume }) {
+  const [autosave] = useState(() => new Autosave(stored, { storage, send }));
+  const { resume, status, error, revision } = useSyncExternalStore(
+    autosave.subscribe,
+    autosave.getState,
+    autosave.getState,
+  );
+  const canEdit = useCanEdit();
+  const [editorReady, setEditorReady] = useState(false);
+  const [pages, setPages] = useState<number[][]>([]);
+  const pending = status !== "saved";
+
+  const onPaginated = useCallback((next: number[][]) => {
+    setPages((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+  }, []);
+
+  useEffect(() => {
+    autosave.restoreDraft((value) => storedResumeSchema.safeParse(value).data ?? null);
+    const save = () => void autosave.save();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      save();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pagehide", save);
+    window.addEventListener("online", save);
+    return () => {
+      autosave.dispose();
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("online", save);
+    };
+  }, [autosave]);
+
+  /** Saves first, so the page that opens next does not start from an older version. */
+  async function openLanguage(event: MouseEvent<HTMLAnchorElement>) {
+    if (!pending || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const { href } = event.currentTarget;
+    await autosave.save();
+    window.location.assign(href);
+  }
+
+  async function lock() {
+    await autosave.save();
+    const unsaved = hasDrafts(window.localStorage);
+    if (unsaved && !window.confirm("มีส่วนที่ยังบันทึกไม่ได้ ถ้าล็อกตอนนี้ ส่วนนั้นจะหายไป ล็อกเลยไหม")) {
+      return;
+    }
+    const response = await fetch("/api/session", { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) return window.alert("ล็อกไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่");
+    clearDrafts(window.localStorage);
+    // A full reload also drops the resume from memory.
+    window.location.reload();
+  }
+
+  return (
+    <>
+      <header className="no-print sticky top-0 z-10 bg-[#172a3a] text-sm text-white">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          {/* Full page loads: the router could show an older copy of the resume. */}
+          <nav className="flex gap-1" aria-label="ภาษาของ resume">
+            {LANGS.map((lang) => (
+              <a
+                key={lang}
+                href={`/${lang}`}
+                onClick={openLanguage}
+                aria-current={lang === resume.lang ? "page" : undefined}
+                className="rounded-md px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-[#172a3a]"
+              >
+                {LANG_NAMES[lang]}
+              </a>
+            ))}
+          </nav>
+          <span role="status" className="text-white/80">
+            {pages.length > 0 ? `${pages.length} หน้า` : "กำลังจัดหน้า…"}
+          </span>
+          {(canEdit || pending) && (
+            <>
+              <span data-save-status={status} aria-live="polite">
+                {STATUS_TEXT[status]}
+                {error && ` (${error})`}
+              </span>
+              <button
+                type="button"
+                disabled={status !== "dirty" && status !== "failed"}
+                // Keeps the cursor in the text, so typing and undo go on after saving.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => void autosave.save()}
+                className="rounded-md border border-white/40 px-3 py-2 hover:bg-white/10 disabled:opacity-50"
+              >
+                บันทึก
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={lock}
+            className="ml-auto rounded-md px-3 py-2 hover:bg-white/10"
+          >
+            ล็อก
+          </button>
+          <button
+            type="button"
+            disabled={pages.length === 0}
+            onClick={() => window.print()}
+            className="rounded-md bg-white px-4 py-2 font-bold text-[#172a3a] hover:bg-white/90 disabled:opacity-50"
+          >
+            ส่งออก PDF
+          </button>
+        </div>
+        {status === "conflict" && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 bg-[#fff3d6] px-4 py-3 text-[#4a3510]"
+          >
+            <p>เครื่องอื่นบันทึกฉบับใหม่กว่าไปแล้ว จะเก็บฉบับไหนไว้ อีกฉบับจะหายไป</p>
+            <button
+              type="button"
+              onClick={() => autosave.resolveConflict("mine")}
+              className="rounded-md border border-current px-3 py-1.5"
+            >
+              เก็บฉบับในเครื่องนี้
+            </button>
+            <button
+              type="button"
+              onClick={() => autosave.resolveConflict("theirs")}
+              className="rounded-md border border-current px-3 py-1.5"
+            >
+              ใช้ฉบับจากเครื่องอื่น
+            </button>
+          </div>
+        )}
+      </header>
+      <main className="p-3 sm:p-6 print:p-0">
+        {canEdit && (
+          <ResumeEditor
+            key={revision}
+            resume={resume}
+            pages={pages}
+            onChange={(next) => autosave.change(next)}
+            onReady={setEditorReady}
+          />
+        )}
+        <Paper
+          resume={resume}
+          pages={pages}
+          onPaginated={onPaginated}
+          printOnly={canEdit && editorReady}
+        />
+      </main>
+    </>
+  );
+}

@@ -1,5 +1,29 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Block } from "@/lib/blocks";
+import { isBlank, toRuns, type RichText } from "@/lib/resume";
+
+function Rich({ text }: { text: RichText }) {
+  return toRuns(text).map((run, i) => {
+    const content = run.bold ? <strong>{run.text}</strong> : run.text;
+    return run.href ? (
+      <a key={i} href={run.href} target="_blank" rel="noreferrer">
+        {content}
+      </a>
+    ) : (
+      <Fragment key={i}>{content}</Fragment>
+    );
+  });
+}
+
+function Details({ lines }: { lines: RichText[] }) {
+  return lines.map((line, i) =>
+    isBlank(line) ? null : (
+      <p key={i}>
+        <Rich text={line} />
+      </p>
+    ),
+  );
+}
 
 function BlockView({ block, first }: { block: Block; first: boolean }) {
   const props = { "data-block": block.id };
@@ -11,7 +35,9 @@ function BlockView({ block, first }: { block: Block; first: boolean }) {
         <header {...props}>
           <h1>{block.name}</h1>
           <p className="headline">{block.title}</p>
-          <p className="contact">{block.contact}</p>
+          <p className="contact">
+            <Rich text={block.contact} />
+          </p>
         </header>
       );
     case "section":
@@ -21,7 +47,11 @@ function BlockView({ block, first }: { block: Block; first: boolean }) {
         </h2>
       );
     case "text":
-      return <p {...props}>{block.text}</p>;
+      return (
+        <p {...props}>
+          <Rich text={block.text} />
+        </p>
+      );
     case "job":
       return (
         <div {...props} className={`job ${top}`}>
@@ -29,9 +59,7 @@ function BlockView({ block, first }: { block: Block; first: boolean }) {
           <p>
             <strong>{block.company}</strong>
           </p>
-          {block.details.map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
+          <Details lines={block.details} />
         </div>
       );
     case "project":
@@ -44,7 +72,7 @@ function BlockView({ block, first }: { block: Block; first: boolean }) {
       return (
         <li {...props}>
           {block.label && <strong>{block.label}: </strong>}
-          {block.text}
+          <Rich text={block.text} />
         </li>
       );
     case "education":
@@ -53,9 +81,7 @@ function BlockView({ block, first }: { block: Block; first: boolean }) {
           <p>
             <strong>{block.title}</strong>
           </p>
-          {block.details.map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
+          <Details lines={block.details} />
         </div>
       );
   }

@@ -1,0 +1,106 @@
+{
+  "lang": "en",
+  "name": "Somchai Example",
+  "title": "Software Engineer | Mobile & Web",
+  "contact": "Bangkok | 000-000-0000 | somchai@example.com | example.com/somchai",
+  "sections": [
+    {
+      "id": "summary",
+      "heading": "Summary",
+      "hidden": false,
+      "startOnNewPage": false,
+      "type": "text",
+      "text": "Developer with over 6 years of experience building mobile apps and websites, from gathering requirements and design through to release. Enjoys removing repetitive work and helping teams ship faster without losing quality."
+    },
+    {
+      "id": "skills",
+      "heading": "Skills",
+      "hidden": false,
+      "startOnNewPage": false,
+      "type": "labels",
+      "items": [
+        {
+          "label": "Languages",
+          "value": "TypeScript, Dart, Kotlin, SQL"
+        },
+        {
+          "label": "Frameworks",
+          "value": "React, Next.js, Flutter"
+        },
+        {
+          "label": "Tools",
+          "value": "Git, Docker, Figma, GitHub Actions"
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "heading": "Work Experience",
+      "hidden": false,
+      "startOnNewPage": false,
+      "type": "experience",
+      "jobs": [
+        {
+          "id": "acme",
+          "role": "Senior Software Engineer",
+          "company": "Example Co., Ltd.",
+          "details": [
+            "January 2022 – Present"
+          ],
+          "projects": [
+            {
+              "id": "store",
+              "name": "Online Store App",
+              "bullets": [
+                "Built an app used by more than 100,000 people a month",
+                "Fixed duplicate payments, cutting complaints by 40%",
+                "Reduced home screen loading time from 4 seconds to 1.5 seconds"
+              ]
+            },
+            {
+              "id": "ops",
+              "name": "Back Office",
+              "bullets": [
+                "Designed an order system connected to 3 warehouses",
+                "Wrote automated tests that made weekly releases possible"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "demo",
+          "role": "Web Developer",
+          "company": "Demo Co., Ltd.",
+          "details": [
+            "June 2019 – December 2021"
+          ],
+          "projects": [
+            {
+              "id": "booking",
+              "name": "Booking System",
+              "bullets": [
+                "Created a booking system used in 12 branches",
+                "Worked with designers to make it easy for older people to use"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "heading": "Education",
+      "hidden": false,
+      "startOnNewPage": false,
+      "type": "education",
+      "items": [
+        {
+          "title": "B.Sc. in Computer Science",
+          "details": [
+            "Example University, 2015 – 2019"
+          ]
+        }
+      ]
+    }
+  ]
+}

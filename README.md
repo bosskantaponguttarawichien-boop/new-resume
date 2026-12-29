@@ -5,15 +5,22 @@ Personal resume editor, in Thai and English, behind a PIN.
 ```bash
 pnpm set-pin    # once: choose the PIN for this computer
 pnpm dev        # http://localhost:3000
-pnpm test       # pagination rules
-pnpm test:e2e   # builds the app, checks the PIN and the PDF (needs Google Chrome)
+pnpm test       # pagination, editing and saving rules
+pnpm test:e2e   # builds the app, checks the PIN, the editor and the PDF (needs Google Chrome)
 ```
 
 ## Where the resume is stored
 
 `resume-th.json` and `resume-en.json` hold the text, including contact details. They are in
 `content/` on this computer and in a private Vercel Blob store when deployed. `content/` is
-ignored by Git and Vercel, so keep your own backup of it.
+ignored by Git and Vercel, so keep your own backup of it. Without `content/`, the made-up resumes
+in `samples/` are shown. The tests only use those.
+
+## Editing and saving
+
+- Editing needs a mouse and a window at least 900 px wide. Phones and tablets show the resume.
+- Changes are kept in the browser at once, and sent to the server 30 seconds after typing stops, with the save button or Ctrl/Cmd+S, or when the page closes. The free Blob plan allows about 2,000 writes a month, so do not save more often.
+- Each save names the version it started from. When another device saved in between, the app asks which one to keep.
 
 ## Deploying
 

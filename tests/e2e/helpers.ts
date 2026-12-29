@@ -1,6 +1,44 @@
-import { expect, type BrowserContext } from "@playwright/test";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
+import type { Lang, Resume } from "../../src/lib/resume";
 
 export const TEST_PIN = "13572468";
+
+export const PORT = Number(process.env.E2E_PORT ?? 3100);
+
+/** Where the app under test keeps its resumes. */
+export const CONTENT_DIR = path.join(tmpdir(), `new-resume-e2e-${PORT}`);
+
+const file = (lang: Lang) => path.join(CONTENT_DIR, `resume-${lang}.json`);
+
+export const sample = (lang: Lang): Resume =>
+  JSON.parse(readFileSync(`samples/resume-${lang}.json`, "utf8"));
+
+export const readStored = (lang: Lang): Resume => JSON.parse(readFileSync(file(lang), "utf8"));
+
+export function store(resume: Resume) {
+  mkdirSync(CONTENT_DIR, { recursive: true });
+  writeFileSync(file(resume.lang), JSON.stringify(resume, null, 2));
+}
+
+/** The same resume with its work experience several times over, to fill more pages. */
+export function long(resume: Resume): Resume {
+  return {
+    ...resume,
+    sections: resume.sections.map((section) =>
+      section.type === "experience"
+        ? {
+            ...section,
+            jobs: [1, 2, 3, 4].flatMap((n) =>
+              section.jobs.map((job) => ({ ...job, id: `${job.id}-${n}` })),
+            ),
+          }
+        : section,
+    ),
+  };
+}
 
 /** Sends the PIN as the given client, and returns the response status. */
 export async function sendPin(context: BrowserContext, client: string, pin: string) {
@@ -13,4 +51,9 @@ export async function sendPin(context: BrowserContext, client: string, pin: stri
 
 export async function unlock(context: BrowserContext, client: string) {
   expect(await sendPin(context, client, TEST_PIN)).toBe(204);
+}
+
+export async function open(page: Page, lang: Lang) {
+  await page.goto(`/${lang}`);
+  await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
 }
