@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, sample, store, unlock } from "./helpers";
+import { long, open, sample, store, storeTheme, unlock } from "./helpers";
 
 test.use({ serviceWorkers: "allow", viewport: { width: 1280, height: 900 } });
 
 test.beforeEach(async ({ context }, info) => {
+  storeTheme("plain");
   store(sample("th"));
   store(sample("en"));
   await unlock(context, `pwa-${info.testId}`);
@@ -15,7 +16,7 @@ const keptPages = (page: Page) =>
     const keys = await (await caches.open("pages-v1")).keys();
     return keys.map((request) => new URL(request.url).pathname).sort();
   });
-const ALL = ["/en", "/en/themes", "/th", "/th/themes"];
+const ALL = ["/en", "/th"];
 
 test("the browser accepts it as an app, with icons", async ({ page, request }) => {
   await open(page, "th");
@@ -47,8 +48,6 @@ test("opens every page offline after one visit", async ({ page, context }) => {
   await expect(page.getByText("ออฟไลน์อยู่")).toBeVisible();
   await page.goto("/en");
   await expect(page.locator(".ProseMirror")).toContainText(sample("en").name);
-  await page.goto("/th/themes");
-  await expect(page.locator("[data-page]").first()).toContainText(sample("th").title);
 });
 
 test("offline edits are kept and saved once back online", async ({ page, context }) => {
@@ -80,7 +79,7 @@ test("offline edits are kept and saved once back online", async ({ page, context
 test("locking removes the resume from the device", async ({ page, context }) => {
   await open(page, "th");
   await expect.poll(() => keptPages(page)).toEqual(ALL);
-  await page.getByRole("button", { name: "ล็อก" }).click();
+  await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await expect.poll(() => keptPages(page)).toEqual([]);
   await context.setOffline(true);
@@ -122,8 +121,9 @@ test.describe("on a phone", () => {
       });
 
     store(long(sample("th")));
-    for (const path of ["/th", "/th/themes"]) {
-      await page.goto(path);
+    for (const theme of ["plain", "block"]) {
+      storeTheme(theme);
+      await page.goto("/th");
       await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
       await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

@@ -23,7 +23,6 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Resume ภาษาไทย", url: "/th" },
       { name: "English resume", url: "/en" },
-      { name: "ดูธีม", url: "/th/themes" },
     ],
   };
 }

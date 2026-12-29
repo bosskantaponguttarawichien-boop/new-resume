@@ -5,8 +5,11 @@ import path from "node:path";
 import { BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
 import { resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
 import { hasSession } from "./session";
+import { DEFAULT_SETTINGS, settingsSchema, type Settings } from "./themes";
 
 type StoredText = { text: string; etag: string };
+
+const SETTINGS = "settings.json";
 
 const blobStore = {
   async read(name: string): Promise<StoredText> {
@@ -17,6 +20,20 @@ const blobStore = {
     const result = await get(name, { access: "private", useCache: false });
     if (result?.statusCode !== 200) throw new Error(`${name} is not in the Blob store`);
     return { text: await new Response(result.stream).text(), etag };
+  },
+
+  /** For a file that may not be there yet, and where the last change simply wins. */
+  async readLoose(name: string): Promise<string | null> {
+    const result = await get(name, { access: "private", useCache: false });
+    return result?.statusCode === 200 ? new Response(result.stream).text() : null;
+  },
+
+  async writeLoose(name: string, text: string) {
+    await put(name, text, {
+      access: "private",
+      contentType: "application/json",
+      allowOverwrite: true,
+    });
   },
 
   async write(name: string, text: string, etag: string) {
@@ -50,6 +67,18 @@ const localStore = {
     return { text, etag: hash(text) };
   },
 
+  async readLoose(name: string): Promise<string | null> {
+    return readFile(/*turbopackIgnore: true*/ contentFile(name), "utf8").catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
+  },
+
+  async writeLoose(name: string, text: string) {
+    await mkdir(contentDir(), { recursive: true });
+    await writeFile(/*turbopackIgnore: true*/ contentFile(name), text);
+  },
+
   async write(name: string, text: string, etag: string) {
     if ((await localStore.read(name)).etag !== etag) return null;
     await mkdir(contentDir(), { recursive: true });
@@ -78,4 +107,21 @@ export async function loadResume(lang: Lang): Promise<StoredResume> {
 export async function saveResume(resume: Resume, etag: string) {
   if (!(await hasSession())) throw new Error("Not signed in");
   return store().write(fileName(resume.lang), JSON.stringify(resume, null, 2), etag);
+}
+
+/** The resume matters more than its looks, so this never stops the page from opening. */
+export async function loadSettings(): Promise<Settings> {
+  if (!(await hasSession())) throw new Error("Not signed in");
+  try {
+    const text = await store().readLoose(SETTINGS);
+    return text === null ? DEFAULT_SETTINGS : settingsSchema.parse(JSON.parse(text));
+  } catch (error) {
+    console.error("Reading the settings failed:", error);
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export async function saveSettings(settings: Settings) {
+  if (!(await hasSession())) throw new Error("Not signed in");
+  await store().writeLoose(SETTINGS, JSON.stringify(settings, null, 2));
 }

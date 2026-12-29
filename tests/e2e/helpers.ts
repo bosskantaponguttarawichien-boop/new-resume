@@ -18,6 +18,15 @@ export const sample = (lang: Lang): Resume =>
 
 export const readStored = (lang: Lang): Resume => JSON.parse(readFileSync(file(lang), "utf8"));
 
+/** The chosen theme; "plain" when there is none. */
+export function storeTheme(theme: string) {
+  mkdirSync(CONTENT_DIR, { recursive: true });
+  writeFileSync(path.join(CONTENT_DIR, "settings.json"), JSON.stringify({ theme }));
+}
+
+export const readTheme = () =>
+  JSON.parse(readFileSync(path.join(CONTENT_DIR, "settings.json"), "utf8")).theme;
+
 export function store(resume: Resume) {
   mkdirSync(CONTENT_DIR, { recursive: true });
   writeFileSync(file(resume.lang), JSON.stringify(resume, null, 2));

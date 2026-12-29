@@ -39,12 +39,17 @@ export function splitName(name: string): [string, string] {
   return rest.length > 0 ? [first, rest.join(" ")] : ["", first];
 }
 
+/** With more skills than this, one on each line would run on to another page. */
+const MAX_LISTED = 14;
+
 export type ThemeContent = {
   resume: Resume;
   contact: Contact[];
-  summary: { heading: string; text: RichText } | null;
+  summary: { id: string; heading: string; text: RichText } | null;
   /** Skills and education, beside the longer sections in `main`. */
   side: Block[];
+  /** Whether each skill gets a line of its own, below its label. */
+  listed: boolean;
   main: Block[];
 };
 
@@ -54,11 +59,14 @@ export function themeContent(resume: Resume): ThemeContent {
   const summary = visible.find((section) => section.type === "text" && !isBlank(section.text));
   const isSide = ({ type }: { type: string }) => type === "labels" || type === "education";
   const blocks = (sections: Resume["sections"]) => toBlocks({ ...resume, sections }).slice(1);
+  const side = blocks(visible.filter(isSide).map((s) => ({ ...s, startOnNewPage: false })));
+  const skills = side.flatMap((b) => (b.kind === "bullet" ? (splitList(b.text) ?? [b.text]) : []));
   return {
     resume,
     contact: splitContact(resume.contact),
-    summary: summary?.type === "text" ? { heading: summary.heading, text: summary.text } : null,
-    side: blocks(visible.filter(isSide).map((s) => ({ ...s, startOnNewPage: false }))),
+    summary: summary?.type === "text" ? { id: summary.id, heading: summary.heading, text: summary.text } : null,
+    side,
+    listed: skills.length <= MAX_LISTED,
     main: blocks(visible.filter((section) => !isSide(section) && section !== summary)),
   };
 }

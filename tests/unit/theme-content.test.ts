@@ -27,6 +27,14 @@ describe("theme content", () => {
     expect(splitName("Ann")).toEqual(["", "Ann"]);
   });
 
+  it("gives each skill a line, unless there are many", () => {
+    const resume = resumeSchema.parse(en);
+    expect(themeContent(resume).listed).toBe(true);
+    const skills = resume.sections.find((section) => section.type === "labels")!;
+    if (skills.type === "labels") skills.items.push(...skills.items);
+    expect(themeContent(resume).listed).toBe(false);
+  });
+
   it("puts every visible section somewhere", () => {
     const resume = resumeSchema.parse(en);
     resume.sections[3].hidden = true;

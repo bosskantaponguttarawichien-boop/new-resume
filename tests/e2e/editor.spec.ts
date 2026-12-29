@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { long, open, readStored, sample, store, unlock } from "./helpers";
+import { long, open, readStored, sample, store, storeTheme, unlock } from "./helpers";
 import type { Lang, Resume } from "../../src/lib/resume";
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
 test.beforeEach(async ({ context }, info) => {
+  storeTheme("plain");
   store(sample("th"));
   store(sample("en"));
   await unlock(context, `editor-${info.testId}`);
@@ -267,7 +268,7 @@ test("locking leaves nothing in the browser", async ({ page }) => {
   await page.getByText("Skills").first().click();
   await page.keyboard.type("X");
   page.on("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "ล็อก" }).click();
+  await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 });

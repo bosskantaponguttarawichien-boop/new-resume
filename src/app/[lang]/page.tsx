@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { PinForm } from "@/components/pin-form";
 import { ResumeApp } from "@/components/resume-app";
-import { loadResume } from "@/lib/load-resume";
+import { loadResume, loadSettings } from "@/lib/load-resume";
 import { isLang } from "@/lib/resume";
 import { pageViewport } from "@/lib/page-viewport";
 import { hasSession } from "@/lib/session";
+import { themeFonts } from "./theme-fonts";
+import "./themes.css";
 
 export const generateViewport = pageViewport;
 
@@ -13,10 +15,11 @@ export default async function ResumePage({ params }: PageProps<"/[lang]">) {
   if (!isLang(lang)) notFound();
   if (!(await hasSession())) return <PinForm />;
 
+  const [stored, settings] = await Promise.all([loadResume(lang), loadSettings()]);
   return (
     // public/sw.js looks for this name to tell the resume from the PIN form.
-    <div data-private-page>
-      <ResumeApp stored={await loadResume(lang)} />
+    <div data-private-page className={themeFonts}>
+      <ResumeApp stored={stored} settings={settings} />
     </div>
   );
 }
