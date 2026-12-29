@@ -9,6 +9,7 @@ import type { Photo } from "@/lib/photo";
 import { LANGS, storedResumeSchema, type StoredResume } from "@/lib/resume";
 import type { Settings } from "@/lib/themes";
 import { useTheme } from "@/lib/use-theme";
+import { BackupDialog } from "./backup-dialog";
 import { Paper } from "./paper";
 import { PhotoDialog } from "./photo-dialog";
 import { ThemePaper } from "./theme-paper";
@@ -99,6 +100,7 @@ export function ResumeApp({
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
   const [photo, setPhoto] = useState(storedPhoto);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = canEdit && (!columns || editing);
@@ -178,6 +180,19 @@ export function ResumeApp({
     LANGS.forEach((lang) => void refreshOffline(lang));
   }
 
+  async function saveEverything() {
+    await Promise.all([saveTheme(), autosave.save()]);
+    // The other language can have a change that never reached the server.
+    return !isThemePending() && !hasDrafts(window.localStorage);
+  }
+
+  async function restored() {
+    autosave.discard();
+    clearDrafts(window.localStorage);
+    await forgetOffline();
+    window.location.reload();
+  }
+
   async function lock() {
     await saveTheme();
     await autosave.save();
@@ -242,6 +257,25 @@ export function ResumeApp({
               ติดตั้งแอป
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setBackupOpen(true)}
+            className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10"
+          >
+            <span className="sr-only sm:not-sr-only">สำรอง</span>
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="size-5 sm:hidden"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 4v10M8 10.500l4 4 4-4M4 16v3a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-3" />
+            </svg>
+          </button>
           <button
             type="button"
             onClick={lock}
@@ -350,6 +384,13 @@ export function ResumeApp({
           </div>
         )}
       </main>
+      {backupOpen && (
+        <BackupDialog
+          saveFirst={saveEverything}
+          onRestored={() => void restored()}
+          onClose={() => setBackupOpen(false)}
+        />
+      )}
       {photoOpen && (
         <PhotoDialog photo={photo} onSaved={photoSaved} onClose={() => setPhotoOpen(false)} />
       )}

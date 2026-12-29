@@ -31,6 +31,11 @@ text to go to it there; on wide screens both show side by side.
 The photo is cropped on the device, and only the cropped part is stored (`photo.json`, as private as
 the resumes). Without one, its place is left empty in the PDF.
 
+## Backup
+
+สำรอง at the top of the page saves both resumes, the theme and the photo to one file, and brings them
+back from it. The file is not encrypted.
+
 ## Installed app and offline use
 
 `public/sw.js` keeps the pages on each device after the PIN, so the app opens without internet. The
