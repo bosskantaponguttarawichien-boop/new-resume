@@ -12,7 +12,7 @@ export function ThemePreview({ resume }: { resume: Resume }) {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-10 grid gap-2 bg-[#172a3a] px-4 py-3 text-sm text-white">
+      <header className="safe-header no-print sticky top-0 z-10 grid gap-2 bg-[#172a3a] px-4 py-3 text-sm text-white">
         <div className="flex flex-wrap items-center gap-2">
           <a href={`/${resume.lang}`} className="rounded-md px-3 py-2 hover:bg-white/10">
             ← กลับ
@@ -46,7 +46,7 @@ export function ThemePreview({ resume }: { resume: Resume }) {
           ))}
         </div>
       </header>
-      <main className="p-3 sm:p-6 print:p-0">
+      <main className="safe-main p-3 sm:p-6 print:p-0">
         <ThemePaper key={theme} resume={resume} theme={theme} onPageCount={setPageCount} />
       </main>
     </>

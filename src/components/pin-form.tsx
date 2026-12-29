@@ -103,7 +103,7 @@ export function PinForm() {
   );
 
   return (
-    <main className="grid min-h-dvh place-items-center px-6 py-8 [@media(max-height:620px)]:py-3">
+    <main className="safe-screen grid min-h-dvh place-items-center px-6 py-8 [@media(max-height:620px)]:py-3">
       <section aria-labelledby="pin-title" className="flex flex-col items-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG needs no resizing */}
         <img src="/icon.svg" alt="" width={64} height={64} />
