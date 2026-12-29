@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
+import { photoSchema, type Photo } from "./photo";
 import { resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
 import { hasSession } from "./session";
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from "./themes";
@@ -10,6 +11,7 @@ import { DEFAULT_SETTINGS, settingsSchema, type Settings } from "./themes";
 type StoredText = { text: string; etag: string };
 
 const SETTINGS = "settings.json";
+const PHOTO = "photo.json";
 
 const blobStore = {
   async read(name: string): Promise<StoredText> {
@@ -110,18 +112,29 @@ export async function saveResume(resume: Resume, etag: string) {
 }
 
 /** The resume matters more than its looks, so this never stops the page from opening. */
-export async function loadSettings(): Promise<Settings> {
+async function readExtra<T>(name: string, parse: (json: unknown) => T, missing: T): Promise<T> {
   if (!(await hasSession())) throw new Error("Not signed in");
   try {
-    const text = await store().readLoose(SETTINGS);
-    return text === null ? DEFAULT_SETTINGS : settingsSchema.parse(JSON.parse(text));
+    const text = await store().readLoose(name);
+    return text === null ? missing : parse(JSON.parse(text));
   } catch (error) {
-    console.error("Reading the settings failed:", error);
-    return DEFAULT_SETTINGS;
+    console.error(`Reading ${name} failed:`, error);
+    return missing;
   }
 }
+
+export const loadSettings = () =>
+  readExtra<Settings>(SETTINGS, (json) => settingsSchema.parse(json), DEFAULT_SETTINGS);
+
+export const loadPhoto = () =>
+  readExtra<Photo>(PHOTO, (json) => photoSchema.parse(json).photo, null);
 
 export async function saveSettings(settings: Settings) {
   if (!(await hasSession())) throw new Error("Not signed in");
   await store().writeLoose(SETTINGS, JSON.stringify(settings, null, 2));
+}
+
+export async function savePhoto(photo: Photo) {
+  if (!(await hasSession())) throw new Error("Not signed in");
+  await store().writeLoose(PHOTO, JSON.stringify({ photo }));
 }

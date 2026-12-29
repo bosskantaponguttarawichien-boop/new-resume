@@ -90,7 +90,7 @@ function Name({ resume }: { resume: Resume }) {
 function themeParts(theme: ColumnTheme, { resume, contact, summary }: ThemeContent) {
   const labels = resume.lang === "th" ? ["ติดต่อ", "รูป"] : ["Contact", "Photo"];
   const name = <Name resume={resume} />;
-  const photo = <div className="photo" data-label={labels[1]} />;
+  const photo = <div className="photo" role="img" aria-label={labels[1]} data-label={labels[1]} />;
   const about = summary && (
     <p className="about" data-edit={`${summary.id}/text`}>
       <Rich text={summary.text} />
@@ -253,6 +253,7 @@ export function ThemePaper({
   theme,
   onPageCount,
   onPick,
+  onPickPhoto,
   className: frameClass = "",
 }: {
   resume: Resume;
@@ -260,6 +261,7 @@ export function ThemePaper({
   onPageCount: (count: number) => void;
   /** Called with the part of the resume that was clicked: a block id, or a header line. */
   onPick?: (part: string) => void;
+  onPickPhoto: () => void;
   className?: string;
 }) {
   const content = useMemo(() => themeContent(resume), [resume]);
@@ -338,6 +340,7 @@ export function ThemePaper({
 
   const pick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    if (target.closest(".photo")) return onPickPhoto();
     // Links still open, and selecting text to copy is not a click.
     if (target.closest("a") || !window.getSelection()?.isCollapsed) return;
     const part = target.closest<HTMLElement>("[data-edit], [data-block]");
@@ -374,7 +377,7 @@ export function ThemePaper({
 
       <PaperFrame
         className={`min-w-0 flex-1 ${onPick ? "theme-pick" : ""} ${frameClass}`}
-        onClick={onPick && pick}>
+        onClick={pick}>
         {pages.map((page, i) => (
           <article key={i} className={className} data-page={i + 1}>
             {i === 0 && top}
