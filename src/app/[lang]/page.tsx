@@ -10,5 +10,10 @@ export default async function ResumePage({ params }: PageProps<"/[lang]">) {
   if (!isLang(lang)) notFound();
   if (!(await hasSession())) return <PinForm />;
 
-  return <ResumeApp stored={await loadResume(lang)} />;
+  return (
+    // public/sw.js looks for this name to tell the resume from the PIN form.
+    <div data-private-page>
+      <ResumeApp stored={await loadResume(lang)} />
+    </div>
+  );
 }

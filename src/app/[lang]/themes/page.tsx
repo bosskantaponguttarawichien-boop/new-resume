@@ -39,7 +39,7 @@ export default async function ThemesPage({ params }: PageProps<"/[lang]/themes">
 
   const { resume } = await loadResume(lang);
   return (
-    <div className={fonts.map((font) => font.variable).join(" ")}>
+    <div data-private-page className={fonts.map((font) => font.variable).join(" ")}>
       <ThemePreview resume={resume} />
     </div>
   );

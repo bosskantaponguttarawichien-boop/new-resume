@@ -7,7 +7,7 @@ export default defineConfig({
   outputDir: `test-results/${PORT}`,
   // Tests change the same two resumes, so they take turns.
   workers: 1,
-  use: { baseURL: `http://localhost:${PORT}`, channel: "chrome" },
+  use: { baseURL: `http://localhost:${PORT}`, channel: "chrome", serviceWorkers: "block" },
   webServer: {
     // E2E_NO_BUILD and E2E_PORT let several runs share one build at the same time.
     command: `${process.env.E2E_NO_BUILD ? "" : "pnpm build && "}pnpm start --port ${PORT}`,
