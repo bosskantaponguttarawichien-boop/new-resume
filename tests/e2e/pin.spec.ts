@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sample, sendPin, store, TEST_PIN, unlock } from "./helpers";
+import { sample, sendPin, store, storeTheme, TEST_PIN, unlock } from "./helpers";
 
 const resume = sample("th");
 const secrets = [resume.name, resume.contact as string, resume.sections[0].heading];
@@ -10,6 +10,7 @@ async function tap(page: Page, pin: string) {
 }
 
 test.beforeAll(() => {
+  storeTheme("plain");
   store(sample("th"));
   store(sample("en"));
 });
@@ -62,7 +63,7 @@ test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) =
   const cookie = (await page.context().cookies()).find((c) => c.name === "session");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
-  await page.getByRole("button", { name: "ล็อก" }).click();
+  await page.getByRole("button", { name: "ล็อก", exact: true }).click();
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   expect(leaks(await page.content())).toEqual([]);
 });
@@ -73,11 +74,11 @@ test("opens by itself after the last digit, once the device knows the length", a
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await page.keyboard.type(TEST_PIN);
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "ล็อก" }).click();
+  await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
   await tap(page, TEST_PIN);
   await expect(page.locator(".ProseMirror")).toBeVisible();
-  await page.getByRole("button", { name: "ล็อก" }).click();
+  await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
   // After a wrong PIN it waits for the button, in case the new PIN is longer.
   await tap(page, "00000000");

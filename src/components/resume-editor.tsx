@@ -8,6 +8,7 @@ import { docToResume, resumeToDoc } from "@/editor/convert";
 import { applyPages } from "@/editor/page-breaks";
 import { PLACEHOLDERS, schemaExtensions } from "@/editor/schema";
 import type { Resume } from "@/lib/resume";
+import { cursorIn } from "@/editor/commands";
 import { EditorPanel } from "./editor-panel";
 import { PaperFrame } from "./paper-frame";
 
@@ -28,6 +29,8 @@ export function ResumeEditor({
   pages,
   onChange,
   onReady,
+  visible,
+  goTo,
 }: {
   /** Becomes the content only when the editor starts. */
   resume: Resume;
@@ -35,7 +38,12 @@ export function ResumeEditor({
   onChange: (resume: Resume) => void;
   /** Called with true once the editor shows, and with false when it goes away. */
   onReady: (ready: boolean) => void;
+  /** Hidden while the resume is shown in another theme. Undo still works afterwards. */
+  visible: boolean;
+  /** Puts the cursor in this part of the resume: a block id, or a line of the header. */
+  goTo: { part: string } | null;
 }) {
+  const { lang } = resume;
   const sheetsRef = useRef<HTMLDivElement>(null);
   const editor = useEditor({
     extensions,
@@ -64,12 +72,29 @@ export function ResumeEditor({
     const top = (element: HTMLElement) => element.getBoundingClientRect().top;
     applyPages(editor.view, pages, second ? (top(second) - top(first)) / scale : 0);
     // A longer line moves the next page even when no block changes page.
-  }, [editor, pages, resume]);
+  }, [editor, pages, resume, visible]);
+
+  useEffect(() => {
+    if (!editor || !goTo || !visible) return;
+    // After the pages have their place, so that it scrolls to where the text will be.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(show);
+    });
+    const show = () => {
+      cursorIn(goTo.part, docToResume(editor.state.doc, lang))(
+        editor.state,
+        editor.view.dispatch,
+      );
+      editor.view.focus();
+    };
+    return () => cancelAnimationFrame(frame);
+  }, [editor, goTo, visible, lang]);
 
   if (!editor) return null;
 
   return (
-    <div className="no-print flex items-start gap-6">
+    // 280px for the tools: what is left is shared equally with the theme beside it.
+    <div className={`no-print min-w-0 flex-[1_1_280px] items-start gap-6 ${visible ? "flex" : "hidden"}`}>
       <EditorPanel editor={editor} />
       <div className="min-w-0 flex-1">
         <PaperFrame>

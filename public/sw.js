@@ -4,7 +4,7 @@
 const PAGES = "pages-v1";
 const ASSETS = "assets-v1";
 const OFFLINE = "/offline.html";
-const APP_PATH = /^\/(th|en)(\/themes)?$/;
+const APP_PATH = /^\/(th|en)$/;
 const SAVED_AT = "x-saved-at";
 /** As long as a session lasts. Without internet nobody else ends it. */
 const MAX_PAGE_AGE = 30 * 24 * 60 * 60 * 1000;

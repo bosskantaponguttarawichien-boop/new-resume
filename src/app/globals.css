@@ -250,8 +250,16 @@ body {
 }
 
 @media screen {
-  .print-only {
+  .print-only,
+  .beside-editor {
     display: none;
+  }
+}
+
+/* Wide enough to see the theme change while typing. */
+@media screen and (min-width: 1400px) {
+  .beside-editor {
+    display: block;
   }
 }
 

@@ -117,7 +117,7 @@
   padding-bottom: 3px;
 }
 
-.theme .side :is(h3, [data-block] > p:first-child > strong) {
+.theme .side :is(h3, .dense > strong, [data-block] > p:first-child > strong) {
   color: var(--h);
   font-size: 12.5px;
   font-weight: 700;
@@ -125,6 +125,22 @@
 
 .theme .side [data-block]:not(.lead, h2) {
   padding-bottom: 11px;
+}
+
+.theme .compact [data-block]:not(.lead, h2) {
+  padding-bottom: 5px;
+}
+
+.theme .compact h2:not(.page-first) {
+  padding-top: 16px;
+}
+
+.theme .compact h2:not(.page-first) > span {
+  padding-top: 12px;
+}
+
+.theme:not(.theme-timeline, .theme-block) .compact h2:not(.page-first) > span {
+  padding-top: 0;
 }
 
 .theme .skill ul {
@@ -173,6 +189,27 @@
   flex: none;
   background: #d5d8db;
   color: #3f464c;
+}
+
+.theme .photo::before {
+  content: attr(data-label);
+}
+
+/* Until there is a photo, its place stays empty on paper. */
+@media print {
+  .theme .photo::before {
+    content: none;
+  }
+
+  .theme:not(.theme-tiles) .photo {
+    visibility: hidden;
+  }
+}
+
+.theme-pick [data-edit]:hover,
+.theme-pick [data-block]:not(.lead):hover {
+  background: rgb(39 79 104 / 0.08);
+  cursor: text;
 }
 
 /* 1 Timeline */

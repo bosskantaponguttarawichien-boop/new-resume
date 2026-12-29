@@ -1,7 +1,9 @@
 import type { Command, EditorState, Selection, Transaction } from "@tiptap/pm/state";
 import { TextSelection } from "@tiptap/pm/state";
 import type { Node, NodeType, ResolvedPos } from "@tiptap/pm/model";
-import type { SectionType } from "@/lib/resume";
+import { toBlocks } from "@/lib/blocks";
+import type { Resume, SectionType } from "@/lib/resume";
+import { blockPositions } from "./convert";
 
 /** Lines that can be repeated: Enter adds one, Backspace joins it with the one before. */
 const REPEATABLE = new Set(["bullet", "detail"]);
@@ -234,3 +236,29 @@ export const add =
     const pos = insertPosition(state, part);
     return pos !== null && insert(pos, newPart(state, part))(state, dispatch);
   };
+
+const HEADER_LINES = ["name", "headline", "contact"];
+
+/** Puts the cursor at the end of the first line of a block, or in a line of the header. */
+export function cursorIn(part: string, resume: Resume): Command {
+  return (state, dispatch) => {
+    const { doc } = state;
+    let pos: number | undefined;
+    const line = HEADER_LINES.indexOf(part);
+    if (line >= 0) {
+      pos = 1;
+      for (let i = 0; i < line; i++) pos += doc.firstChild!.child(i).nodeSize;
+    } else {
+      pos = blockPositions(doc)[toBlocks(resume).findIndex((block) => block.id === part)];
+    }
+    if (pos === undefined) return false;
+    let node = doc.nodeAt(pos)!;
+    while (!node.isTextblock && node.firstChild) {
+      node = node.firstChild;
+      pos++;
+    }
+    const end = pos + 1 + node.content.size;
+    dispatch?.(state.tr.setSelection(TextSelection.create(doc, end)).scrollIntoView());
+    return true;
+  };
+}

@@ -173,7 +173,7 @@ export function EditorPanel({ editor }: { editor: Editor }) {
   return (
     <aside
       aria-label="เครื่องมือแก้ไข"
-      className="sticky top-20 max-h-[calc(100dvh-6rem)] w-64 shrink-0 overflow-y-auto rounded-xl bg-white p-4 text-[#172a3a] shadow-[0_4px_24px_rgb(23_42_58/0.12)]"
+      className="sticky top-32 max-h-[calc(100dvh-9rem)] w-64 shrink-0 overflow-y-auto rounded-xl bg-white p-4 text-[#172a3a] shadow-[0_4px_24px_rgb(23_42_58/0.12)]"
     >
       <div className="flex gap-1">
         <Button

@@ -1,12 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { Autosave, clearDrafts, hasDrafts, type SaveResult, type SaveStatus } from "@/lib/autosave";
 import { canInstall, install, subscribeInstall } from "@/lib/install";
 import { forgetOffline, keepForOffline, refreshOffline } from "@/lib/offline";
 import { LANGS, storedResumeSchema, type StoredResume } from "@/lib/resume";
+import type { Settings } from "@/lib/themes";
+import { useTheme } from "@/lib/use-theme";
 import { Paper } from "./paper";
+import { ThemePaper } from "./theme-paper";
+import { ThemePicker } from "./theme-picker";
 
 // Phones and tablets only show the resume, so they never download the editor.
 const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.ResumeEditor), {
@@ -60,7 +64,7 @@ const storage = {
   removeItem: (key: string) => window.localStorage.removeItem(key),
 };
 
-export function ResumeApp({ stored }: { stored: StoredResume }) {
+export function ResumeApp({ stored, settings }: { stored: StoredResume; settings: Settings }) {
   const [autosave] = useState(() => new Autosave(stored, { storage, send }));
   const { resume, status, error, revision } = useSyncExternalStore(
     autosave.subscribe,
@@ -71,6 +75,21 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
   const installable = useSyncExternalStore(subscribeInstall, canInstall, () => false);
   const [editorReady, setEditorReady] = useState(false);
   const [pages, setPages] = useState<number[][]>([]);
+  const {
+    theme,
+    choose,
+    failed: themeFailed,
+    save: saveTheme,
+    isPending: isThemePending,
+  } = useTheme(settings);
+  const [themePages, setThemePages] = useState(0);
+  // Typing stays quick while the other theme catches up.
+  const themeResume = useDeferredValue(resume);
+  const [editing, setEditing] = useState(false);
+  const [goTo, setGoTo] = useState<{ part: string } | null>(null);
+  const columns = theme === "plain" ? null : theme;
+  const pageCount = columns ? themePages : pages.length;
+  const showEditor = canEdit && (!columns || editing);
   const pending = status !== "saved";
 
   const onPaginated = useCallback((next: number[][]) => {
@@ -123,14 +142,25 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
 
   /** Saves first, so the page that opens next does not start from an older version. */
   async function saveAndOpen(event: MouseEvent<HTMLAnchorElement>) {
-    if (!pending || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!(pending || isThemePending()) || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const { href } = event.currentTarget;
-    await autosave.save();
+    await Promise.all([autosave.save(), saveTheme()]);
     window.location.assign(href);
   }
 
+  function chooseTheme(next: typeof theme) {
+    setEditing(false);
+    choose(next);
+  }
+
+  const editPart = useCallback((part: string) => {
+    setEditing(true);
+    setGoTo({ part });
+  }, []);
+
   async function lock() {
+    await saveTheme();
     await autosave.save();
     const unsaved = hasDrafts(window.localStorage);
     if (unsaved && !window.confirm("มีส่วนที่ยังบันทึกไม่ได้ ถ้าล็อกตอนนี้ ส่วนนั้นจะหายไป ล็อกเลยไหม")) {
@@ -163,7 +193,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
             ))}
           </nav>
           <span role="status" className="text-white/80">
-            {pages.length > 0 ? `${pages.length} หน้า` : "กำลังจัดหน้า…"}
+            {pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}
           </span>
           {(canEdit || pending) && (
             <>
@@ -193,13 +223,6 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
               ติดตั้งแอป
             </button>
           )}
-          <a
-            href={`/${resume.lang}/themes`}
-            onClick={saveAndOpen}
-            className="rounded-md px-2 py-2 sm:px-3 hover:bg-white/10"
-          >
-            ดูธีม
-          </a>
           <button
             type="button"
             onClick={lock}
@@ -209,13 +232,36 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
           </button>
           <button
             type="button"
-            disabled={pages.length === 0}
+            disabled={pageCount === 0}
             onClick={() => window.print()}
             className="rounded-md bg-white px-3 py-2 sm:px-4 font-bold text-[#172a3a] hover:bg-white/90 disabled:opacity-50"
           >
             ส่งออก PDF
           </button>
         </div>
+        <div className="flex items-center gap-4 px-2 pb-2 sm:px-4">
+          <ThemePicker theme={theme} onChoose={chooseTheme} />
+          {columns && canEdit && (
+            <div role="group" aria-label="มุมมอง" className="ml-auto flex shrink-0 gap-1">
+              {[true, false].map((edit) => (
+                <button
+                  key={String(edit)}
+                  type="button"
+                  aria-pressed={edit === editing}
+                  onClick={() => setEditing(edit)}
+                  className="min-h-10 rounded-md border border-white/40 px-3 hover:bg-white/10 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-[#172a3a]"
+                >
+                  {edit ? "แก้ข้อความ" : "ดูตามธีม"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {themeFailed && (
+          <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
+            ยังบันทึกธีมไม่ได้ เปิดครั้งหน้าอาจกลับเป็นธีมเดิม
+          </p>
+        )}
         {status === "conflict" && (
           <div
             role="alert"
@@ -239,7 +285,7 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
           </div>
         )}
       </header>
-      <main className="safe-main p-3 sm:p-6 print:p-0">
+      <main className="safe-main flex items-start gap-6 p-3 sm:p-6 print:block print:p-0">
         {canEdit && (
           <ResumeEditor
             key={revision}
@@ -247,14 +293,28 @@ export function ResumeApp({ stored }: { stored: StoredResume }) {
             pages={pages}
             onChange={(next) => autosave.change(next)}
             onReady={setEditorReady}
+            visible={showEditor}
+            goTo={goTo}
           />
         )}
-        <Paper
-          resume={resume}
-          pages={pages}
-          onPaginated={onPaginated}
-          printOnly={canEdit && editorReady}
-        />
+        {(!columns || canEdit) && (
+          <Paper
+            resume={resume}
+            pages={pages}
+            onPaginated={onPaginated}
+            show={columns ? "never" : canEdit && editorReady ? "print" : "always"}
+          />
+        )}
+        {columns && (
+          <ThemePaper
+            key={columns}
+            resume={themeResume}
+            theme={columns}
+            onPageCount={setThemePages}
+            onPick={canEdit ? editPart : undefined}
+            className={showEditor && editorReady ? "beside-editor" : ""}
+          />
+        )}
       </main>
     </>
   );

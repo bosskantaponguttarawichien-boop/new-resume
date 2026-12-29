@@ -2,8 +2,6 @@ import { LANGS, type Lang } from "./resume";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const pagesOf = (lang: Lang) => [`/${lang}`, `/${lang}/themes`];
-
 async function tellWorker(message: { pages: string[]; assets?: string[]; maxAge?: number }) {
   if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
   const { active } = await navigator.serviceWorker.ready;
@@ -14,10 +12,10 @@ async function tellWorker(message: { pages: string[]; assets?: string[]; maxAge?
 export function keepForOffline() {
   // The first visit loads its files before the worker is there to see them.
   const assets = performance.getEntriesByType("resource").map((entry) => entry.name);
-  return tellWorker({ pages: LANGS.flatMap(pagesOf), assets, maxAge: DAY_MS });
+  return tellWorker({ pages: LANGS.map((lang) => `/${lang}`), assets, maxAge: DAY_MS });
 }
 
-export const refreshOffline = (lang: Lang) => tellWorker({ pages: pagesOf(lang) });
+export const refreshOffline = (lang: Lang) => tellWorker({ pages: [`/${lang}`] });
 
 /** Removes the kept pages when this device is locked. */
 export async function forgetOffline() {

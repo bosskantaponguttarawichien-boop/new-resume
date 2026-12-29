@@ -12,14 +12,17 @@ export function Paper({
   resume,
   pages,
   onPaginated,
-  printOnly,
+  show,
 }: {
   resume: Resume;
   /** The block indexes of each page, as last given to onPaginated. */
   pages: number[][];
   onPaginated: (pages: number[][]) => void;
-  /** Leaves the screen to the editor, which shows the same pages. */
-  printOnly: boolean;
+  /**
+   * "print" leaves the screen to the editor, which shows the same pages. "never" only works
+   * out those pages, when another theme is printed.
+   */
+  show: "always" | "print" | "never";
 }) {
   const blocks = useMemo(() => toBlocks(resume), [resume]);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -72,14 +75,16 @@ export function Paper({
         </div>
       </div>
 
-      <PaperFrame className={printOnly ? "print-only" : ""}>
-        {pages.map((indexes, i) => (
-          <article key={i} className="page resume" data-page={i + 1}>
-            {/* Indexes can briefly be stale right after the content changes. */}
-            <ResumeBlocks blocks={indexes.flatMap((n) => blocks[n] ?? [])} onPage />
-          </article>
-        ))}
-      </PaperFrame>
+      {show !== "never" && (
+        <PaperFrame className={show === "print" ? "print-only" : "min-w-0 flex-1"}>
+          {pages.map((indexes, i) => (
+            <article key={i} className="page resume" data-page={i + 1}>
+              {/* Indexes can briefly be stale right after the content changes. */}
+              <ResumeBlocks blocks={indexes.flatMap((n) => blocks[n] ?? [])} onPage />
+            </article>
+          ))}
+        </PaperFrame>
+      )}
     </>
   );
 }

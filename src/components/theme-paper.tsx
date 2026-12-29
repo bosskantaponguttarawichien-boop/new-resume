@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Block } from "@/lib/blocks";
 import { paginate } from "@/lib/paginate";
 import type { Resume } from "@/lib/resume";
@@ -12,18 +12,9 @@ import {
   type ContactKind,
   type ThemeContent,
 } from "@/lib/theme-content";
+import type { ColumnTheme } from "@/lib/themes";
 import { PaperFrame } from "./paper-frame";
 import { BlockView, ResumeBlocks, Rich } from "./resume-blocks";
-
-export const THEMES = {
-  timeline: "เส้นเวลา",
-  classic: "คลาสสิก",
-  block: "บล็อกสี",
-  capsule: "แคปซูล",
-  mono: "ขาวดำ",
-  tiles: "โมเสก",
-};
-export type ThemeName = keyof typeof THEMES;
 
 const ICONS: Record<ContactKind, ReactNode> = {
   place: (
@@ -59,7 +50,7 @@ function Icon({ kind }: { kind: ContactKind }) {
 
 function Contacts({ items, icons = false }: { items: Contact[]; icons?: boolean }) {
   return (
-    <ul className="contacts">
+    <ul className="contacts" data-edit="contact">
       {items.map(({ kind, text }, i) => (
         <li key={i}>
           {icons && (
@@ -86,22 +77,22 @@ function Name({ resume }: { resume: Resume }) {
   const [first, last] = splitName(resume.name);
   return (
     <div className="name">
-      <h1>
+      <h1 data-edit="name">
         {first && <span className="first">{first} </span>}
         <span className="last">{last}</span>
       </h1>
-      <p>{resume.title}</p>
+      <p data-edit="headline">{resume.title}</p>
     </div>
   );
 }
 
 /** What each theme puts above the columns, and first in each of them. */
-function themeParts(theme: ThemeName, { resume, contact, summary }: ThemeContent) {
+function themeParts(theme: ColumnTheme, { resume, contact, summary }: ThemeContent) {
   const labels = resume.lang === "th" ? ["ติดต่อ", "รูป"] : ["Contact", "Photo"];
   const name = <Name resume={resume} />;
-  const photo = <div className="photo">{labels[1]}</div>;
+  const photo = <div className="photo" data-label={labels[1]} />;
   const about = summary && (
-    <p className="about">
+    <p className="about" data-edit={`${summary.id}/text`}>
       <Rich text={summary.text} />
     </p>
   );
@@ -166,7 +157,7 @@ function themeParts(theme: ThemeName, { resume, contact, summary }: ThemeContent
             <div>
               <div className="capsule">
                 {place && <Icon kind="place" />}
-                <p>{place && <Rich text={place.text} />}</p>
+                <p data-edit="contact">{place && <Rich text={place.text} />}</p>
                 {photo}
               </div>
               <Contacts items={contact.filter((item) => item !== place)} />
@@ -214,9 +205,25 @@ function themeParts(theme: ThemeName, { resume, contact, summary }: ThemeContent
 }
 
 /** Skills read as a short list under their label in the narrow column. */
-function SideBlocks({ blocks, onPage }: { blocks: Block[]; onPage: boolean }) {
+function SideBlocks({
+  blocks,
+  listed,
+  onPage,
+}: {
+  blocks: Block[];
+  listed: boolean;
+  onPage: boolean;
+}) {
   return blocks.map((block, i) => {
     if (block.kind !== "bullet") return <BlockView key={block.id} block={block} first={onPage && i === 0} />;
+    if (!listed) {
+      return (
+        <p key={block.id} data-block={block.id} className="dense">
+          {block.label && <strong>{block.label}: </strong>}
+          <Rich text={block.text} />
+        </p>
+      );
+    }
     const items = splitList(block.text);
     return (
       <div key={block.id} data-block={block.id} className="skill">
@@ -245,10 +252,15 @@ export function ThemePaper({
   resume,
   theme,
   onPageCount,
+  onPick,
+  className: frameClass = "",
 }: {
   resume: Resume;
-  theme: ThemeName;
+  theme: ColumnTheme;
   onPageCount: (count: number) => void;
+  /** Called with the part of the resume that was clicked: a block id, or a header line. */
+  onPick?: (part: string) => void;
+  className?: string;
 }) {
   const content = useMemo(() => themeContent(resume), [resume]);
   const parts = useMemo(() => themeParts(theme, content), [theme, content]);
@@ -309,19 +321,28 @@ export function ThemePaper({
     const hasLead = lead && (!indexes || indexes[0] === 0);
     const onPage = indexes !== null && !hasLead;
     return (
-      <div className={name}>
+      <div className={name === "side" && !content.listed ? "side compact" : name}>
         {hasLead && (
           <div className="lead" data-block={LEAD}>
             {lead}
           </div>
         )}
         {name === "side" ? (
-          <SideBlocks blocks={shown} onPage={onPage} />
+          <SideBlocks blocks={shown} listed={content.listed} onPage={onPage} />
         ) : (
           <ResumeBlocks blocks={shown} onPage={onPage} />
         )}
       </div>
     );
+  };
+
+  const pick = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    // Links still open, and selecting text to copy is not a click.
+    if (target.closest("a") || !window.getSelection()?.isCollapsed) return;
+    const part = target.closest<HTMLElement>("[data-edit], [data-block]");
+    const name = part?.dataset.edit ?? part?.dataset.block;
+    if (name && name !== LEAD) onPick?.(name);
   };
 
   const className = `page resume theme theme-${theme}`;
@@ -351,7 +372,9 @@ export function ThemePaper({
         </div>
       </div>
 
-      <PaperFrame>
+      <PaperFrame
+        className={`min-w-0 flex-1 ${onPick ? "theme-pick" : ""} ${frameClass}`}
+        onClick={onPick && pick}>
         {pages.map((page, i) => (
           <article key={i} className={className} data-page={i + 1}>
             {i === 0 && top}

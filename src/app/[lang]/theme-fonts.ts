@@ -10,14 +10,6 @@ import {
   Raleway,
   Tenor_Sans,
 } from "next/font/google";
-import { notFound } from "next/navigation";
-import { PinForm } from "@/components/pin-form";
-import { ThemePreview } from "@/components/theme-preview";
-import { loadResume } from "@/lib/load-resume";
-import { isLang } from "@/lib/resume";
-import { pageViewport } from "@/lib/page-viewport";
-import { hasSession } from "@/lib/session";
-import "./themes.css";
 
 // Not preloaded: only the fonts of the theme on screen are fetched.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false, adjustFontFallback: false });
@@ -33,17 +25,5 @@ const kanit = Kanit({ variable: "--font-kanit", weight: ["300", "500"], subsets:
 
 const fonts = [inter, montserrat, oswald, playfair, raleway, serifThai, poppins, tenor, prompt, kanit];
 
-export const generateViewport = pageViewport;
-
-export default async function ThemesPage({ params }: PageProps<"/[lang]/themes">) {
-  const { lang } = await params;
-  if (!isLang(lang)) notFound();
-  if (!(await hasSession())) return <PinForm />;
-
-  const { resume } = await loadResume(lang);
-  return (
-    <div data-private-page className={fonts.map((font) => font.variable).join(" ")}>
-      <ThemePreview resume={resume} />
-    </div>
-  );
-}
+/** Makes the fonts of every theme available to the CSS of what is inside. */
+export const themeFonts = fonts.map((font) => font.variable).join(" ");

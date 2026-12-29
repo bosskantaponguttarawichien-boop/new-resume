@@ -24,8 +24,10 @@ in `samples/` are shown. The tests only use those.
 
 ## Themes
 
-`/th/themes` and `/en/themes` show the saved resume in six two-column themes, to choose from. They
-cannot be edited there yet, and the photo is a placeholder.
+The theme is chosen at the top of the page, and shared by both languages and all devices
+(`settings.json`, next to the resumes). Text is edited on the plain page. In the other themes, click a
+text to go to it there; on wide screens both show side by side. The photo is still a placeholder,
+which is left out of the PDF.
 
 ## Installed app and offline use
 
