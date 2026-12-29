@@ -1,5 +1,5 @@
 const WINDOW_MS = 10 * 60 * 1000;
-export const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 5;
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 

@@ -5,7 +5,7 @@ export const SAVE_DELAY_MS = 30_000;
 
 export type SaveStatus = "saved" | "dirty" | "saving" | "failed" | "conflict";
 
-export type AutosaveState = {
+type AutosaveState = {
   resume: Resume;
   status: SaveStatus;
   error: string;

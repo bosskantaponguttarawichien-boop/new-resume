@@ -57,7 +57,7 @@ export const linesFromText = (text: string) =>
   toLines(text.split(/\r\n|\r|\n/).map((line) => [{ text: line }]));
 
 /** Keeps only text, bold and safe links from whatever Word or a web page puts out. */
-export function linesFromHtml(html: string): Run[][] {
+function linesFromHtml(html: string): Run[][] {
   const lines: Run[][] = [[]];
   const breakLine = () => {
     if (lines.at(-1)!.length > 0) lines.push([]);
