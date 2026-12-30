@@ -214,11 +214,6 @@
   }
 }
 
-.theme-pick [data-edit]:hover,
-.theme-pick [data-block]:not(.lead):hover {
-  background: rgb(39 79 104 / 0.08);
-  cursor: text;
-}
 
 /* 1 Timeline */
 
