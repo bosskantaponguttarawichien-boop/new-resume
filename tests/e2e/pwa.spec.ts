@@ -101,7 +101,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
   test("the buttons fit on one line", async ({ page }) => {
-    await page.goto("/en");
+    await open(page, "en");
     const middle = async (name: string) => {
       const box = (await page.getByRole("banner").getByRole(name === "English" ? "link" : "button", { name, exact: true }).boundingBox())!;
       return Math.round(box.y + box.height / 2);
@@ -124,7 +124,7 @@ test.describe("on a phone", () => {
     store(long(sample("th")));
     for (const theme of ["plain", "block"]) {
       storeTheme(theme);
-      await page.goto("/th");
+      await open(page, "th");
       await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
       await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

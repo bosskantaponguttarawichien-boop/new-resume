@@ -54,3 +54,18 @@ export function replaceText(value: RichText, next: string): RichText {
     ...slice(old.length - right, old.length),
   ]);
 }
+
+export const addLabels = { experience: "+ เพิ่มงาน", education: "+ เพิ่มการศึกษา", labels: "+ เพิ่มทักษะ" };
+
+export function appendItem(section: Section): Section {
+  switch (section.type) {
+    case "experience":
+      return { ...section, jobs: [...section.jobs, { id: crypto.randomUUID(), role: "", company: "", details: ["", ""], projects: [] }] };
+    case "education":
+      return { ...section, items: [...section.items, { title: "", details: [""] }] };
+    case "labels":
+      return { ...section, items: [...section.items, { label: "", value: "" }] };
+    case "text":
+      return section;
+  }
+}

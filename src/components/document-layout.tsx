@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { DocumentLayout } from "@/lib/resume";
 
 const fonts = {
@@ -62,7 +62,8 @@ export function DocumentControls({
   change,
   hasPhoto,
   close,
-}: Controls & { hasPhoto: boolean; close: () => void }) {
+  children,
+}: Controls & { hasPhoto: boolean; close: () => void; children: ReactNode }) {
   return (
     <aside className="layout-sheet no-print" aria-label="รูปแบบเอกสาร">
       <div className="form-top">
@@ -71,6 +72,7 @@ export function DocumentControls({
           เสร็จแล้ว
         </button>
       </div>
+      {children}
       <div className="layout-fields">
         <label>
           ฟอนต์

@@ -27,7 +27,7 @@ export function ThemePaper({
   theme: ColumnTheme;
   onPageCount: (count: number) => void;
   /** Called with the part of the resume that was clicked: a block id, or a header line. */
-  onPick?: (part: string) => void;
+  onPick?: (part: string, field?: string) => void;
   onPickPhoto: () => void;
   className?: string;
 }) {
@@ -112,7 +112,7 @@ export function ThemePaper({
     if (target.closest("a") || !window.getSelection()?.isCollapsed) return;
     const part = target.closest<HTMLElement>("[data-edit], [data-block]");
     const name = part?.dataset.edit ?? part?.dataset.block;
-    if (name && name !== LEAD) onPick?.(name);
+    if (name && name !== LEAD) onPick?.(name, target.closest<HTMLElement>("[data-form-field]")?.dataset.formField);
   };
 
   const className = `page resume theme theme-${theme}`;
