@@ -1,0 +1,107 @@
+import { existsSync, rmSync } from "node:fs";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import {
+  CONTENT_DIR,
+  chooseTheme,
+  long,
+  open,
+  readStored,
+  revealActions,
+  sample,
+  store,
+  storePhoto,
+  storeTheme,
+  unlock,
+} from "./helpers";
+import { letters, readPdf, screenPages } from "./pdf";
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+test.beforeEach(async ({ context }, info) => {
+  storeTheme("plain");
+  storePhoto(null);
+  await unlock(context, "builder-" + info.testId);
+});
+
+test("create on a phone, add work, preview, reopen and export", async ({ page }) => {
+  rmSync(path.join(CONTENT_DIR, "resume-th.json"), { force: true });
+  await page.goto("/th");
+  await page.getByRole("button", { name: "สร้างเรซูเม่ภาษาไทย" }).click();
+  await page.getByLabel("ชื่อและนามสกุล").fill("กานต์ ตัวอย่าง");
+  await page.getByLabel("ตำแหน่งที่สมัคร").fill("Developer");
+  await page.getByLabel("เลือกหัวข้อ").selectOption({ label: "ประสบการณ์ทำงาน" });
+  await page.getByRole("button", { name: "+ เพิ่มประสบการณ์" }).click();
+  await page.getByLabel("ตำแหน่งงาน").fill("Frontend Developer");
+  await page.getByLabel("บริษัท").fill("Example Studio");
+  await page.getByLabel("ช่วงเวลา").fill("2023 – 2026");
+  await page.getByLabel("ผลงาน 1").fill("พัฒนาระบบรับออเดอร์");
+  await page.getByRole("button", { name: "ดูตัวอย่าง A4" }).click();
+  await expect(page.locator("[data-page]").first()).toContainText("Example Studio");
+  await expect
+    .poll(() => existsSync(path.join(CONTENT_DIR, "resume-th.json")) && readStored("th").name)
+    .toBe("กานต์ ตัวอย่าง");
+  await page.reload();
+  await expect(page.locator("[data-page]").first()).toContainText("Frontend Developer");
+  await page.locator("[data-page]").getByRole("heading", { name: "ประสบการณ์ทำงาน" }).click();
+  await expect(page.getByLabel("บริษัท")).toHaveValue("Example Studio");
+  await page.getByRole("button", { name: "ดูตัวอย่าง A4" }).click();
+  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
+  expect(letters(pdf[0].text)).toContain(letters("พัฒนาระบบรับออเดอร์"));
+});
+
+test("document settings reflow the photo and type in preview and A4 export", async ({ page }) => {
+  store(long(sample("en")));
+  // A real cropped image from a canvas, in the same format as the dialog.
+  const photo = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    return c.toDataURL("image/jpeg");
+  });
+  storePhoto(photo);
+  await open(page, "en");
+  await revealActions(page);
+  await page.getByRole("button", { name: "รูปแบบเอกสาร" }).click();
+  const controls = page.getByRole("complementary", { name: "รูปแบบเอกสาร" });
+  await controls.getByLabel("ฟอนต์").selectOption("serif");
+  await controls.getByRole("combobox", { name: "ชื่อ", exact: true }).selectOption("28");
+  await controls.getByRole("combobox", { name: "หัวข้อ", exact: true }).selectOption("18");
+  await controls.getByRole("combobox", { name: "เนื้อหา", exact: true }).selectOption("13");
+  await controls.getByLabel("ตำแหน่งรูป").selectOption("left");
+  await controls.getByRole("slider").fill("40");
+  await controls.getByRole("button", { name: "เสร็จแล้ว" }).click();
+  const header = page.locator("[data-page] header").first();
+  const picture = header.locator(".plain-photo");
+  await expect(picture).toHaveCSS("float", "left");
+  await expect(header.locator("h1")).toHaveCSS("font-size", "37.3333px");
+  const start = (await header.boundingBox())!;
+  const image = (await picture.boundingBox())!;
+  expect(start.height).toBeGreaterThanOrEqual(image.height);
+  await page.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect.poll(() => readStored("en").layout?.photoMm).toBe(40);
+  await page.reload();
+  await expect(picture).toHaveCSS("float", "left");
+  const pages = await screenPages(page);
+  expect(pages.length).toBeGreaterThan(1);
+  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
+  expect(pdf.map((p) => letters(p.text))).toEqual(pages.map(letters));
+  await chooseTheme(page, "คลาสสิก");
+  await expect(page.locator("[data-page] .profile-band.position-left")).toBeVisible();
+  const photoWidth = await page
+    .locator("[data-page] .profile-band .photo")
+    .evaluate((e) => parseFloat(getComputedStyle(e).width));
+  expect(photoWidth).toBeCloseTo((40 * 96) / 25.4, 1);
+});
+
+test("two devices starting the same language cannot replace the first draft", async ({ context }) => {
+  rmSync(path.join(CONTENT_DIR, "resume-en.json"), { force: true });
+  const writes = await Promise.all(
+    ["First", "Second"].map((name) =>
+      context.request.put("/api/resume/en", {
+        data: { resume: { ...sample("en"), name }, etag: "new-draft" },
+      }),
+    ),
+  );
+  expect(writes.map((r) => r.status()).sort()).toEqual([200, 409]);
+  const conflict = await writes.find((r) => r.status() === 409)!.json();
+  expect(conflict.current.resume).toEqual(readStored("en"));
+});

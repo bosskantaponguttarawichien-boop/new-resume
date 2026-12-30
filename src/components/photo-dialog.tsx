@@ -12,6 +12,8 @@ import {
   type Photo,
 } from "@/lib/photo";
 import { OFFLINE, problemOf, readJson, sendJson } from "@/lib/request";
+import type { DocumentLayout } from "@/lib/resume";
+import { PhotoLayout } from "./document-layout";
 import { Dialog, DialogButton, FileInput } from "./dialog";
 
 /** Below this, the photo looks blurred on paper. */
@@ -26,7 +28,7 @@ const ARROWS: Record<string, [number, number]> = {
 
 type Picked = { image: HTMLImageElement; width: number; height: number };
 
-async function read(file: File): Promise<Picked> {
+async function read(file: Blob): Promise<Picked> {
   const image = new Image();
   image.src = URL.createObjectURL(file);
   try {
@@ -62,10 +64,13 @@ async function send(photo: Photo): Promise<string | null> {
 /** Picks, crops, replaces and removes the photo. */
 export function PhotoDialog({
   photo,
+  layout, onLayout,
   onSaved,
   onClose,
 }: {
   photo: Photo;
+  layout: DocumentLayout;
+  onLayout: (next: DocumentLayout) => void;
   onSaved: (photo: Photo) => void;
   onClose: () => void;
 }) {
@@ -82,7 +87,7 @@ export function PhotoDialog({
     if (picked) URL.revokeObjectURL(picked.image.src);
   }, [picked]);
 
-  async function pick(file: File) {
+  async function pick(file: Blob) {
     setError("");
     try {
       const next = await read(file);
@@ -209,6 +214,17 @@ export function PhotoDialog({
         <p className="mt-3">เลือกรูปที่เห็นหน้าชัด แล้วครอบให้พอดีในขั้นต่อไป</p>
       )}
 
+      {photo && !picked && <>
+        <DialogButton onClick={async () => {
+          try {
+            const response = await fetch(photo);
+            await pick(await response.blob());
+          } catch {
+            setError("เปิดรูปเดิมไม่ได้ กรุณาเลือกรูปใหม่");
+          }
+        }}>ครอปรูปเดิม</DialogButton>
+        <PhotoLayout layout={layout} change={onLayout} />
+      </>}
       <p role="alert" className="min-h-6 pt-2 text-[#a3261f]">
         {error}
       </p>

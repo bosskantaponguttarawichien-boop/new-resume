@@ -693,3 +693,47 @@
   padding-left: 20px;
   border-left: 4px solid #c9c9c9;
 }
+
+/* These rules apply to both the measuring copy and the printed page. */
+.document-stage[data-font] .resume,
+.document-stage[data-font] .resume :is(h1,h2,h3,h4,p,li,span,strong) {
+  font-family: var(--cv-font);
+}
+.document-stage[data-name-size] .resume h1,
+.document-stage[data-name-size] .resume h1 span { font-size: var(--cv-name); }
+.document-stage[data-heading-size] .resume h2,
+.document-stage[data-heading-size] .resume h2 span { font-size: var(--cv-heading); }
+.document-stage[data-body-size] .resume,
+.document-stage[data-body-size] .resume :is(p,li,h3,h4,.dense > strong) { font-size: var(--cv-body); }
+
+.plain-photo { display: none; }
+.document-stage[data-photo] .resume:not(.theme) header { display: flow-root; }
+.document-stage[data-photo] .plain-photo {
+  display: block;
+  float: right;
+  width: var(--cv-photo);
+  height: var(--cv-photo);
+  margin: 0 0 2mm 4mm;
+  border-radius: 50%;
+  background: var(--photo) center / cover;
+  cursor: pointer;
+  print-color-adjust: exact;
+}
+.document-stage[data-photo="left"] .plain-photo { float: left; margin: 0 4mm 2mm 0; }
+.document-stage[data-photo="center"] .plain-photo { float: none; margin: 0 auto 2mm; }
+
+.theme .top:has(.profile-band) { display: block; }
+.theme .profile-band { display: flex; gap: 6mm; align-items: center; }
+.theme .profile-band > div:not(.photo) { min-width: 0; flex: 1; }
+.theme .profile-band.position-right { flex-direction: row-reverse; }
+.theme .profile-band.position-center { flex-direction: column; text-align: center; }
+.theme .profile-band .name { padding: 0; }
+.theme .profile-band .contacts { margin-top: 2mm; }
+.theme .profile-band h1 span { display: inline; }
+.theme .profile-band .photo,
+.document-stage[data-photo-size] .theme .photo {
+  width: var(--cv-photo);
+  height: var(--cv-photo);
+  max-width: 100%;
+}
+.theme .profile-band .photo { position: static; margin: 0; border-radius: 50%; }

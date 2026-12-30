@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/", has: [{ type: "cookie", key: "resume-lang", value: "en" }], destination: "/en", permanent: false },
       { source: "/", destination: "/th", permanent: false },
       // Where the themes were before they moved into the main page.
       { source: "/:lang(th|en)/themes", destination: "/:lang", permanent: false },

@@ -33,6 +33,7 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
     case "header":
       return (
         <header {...props}>
+          <button type="button" className="plain-photo" aria-label="ปรับรูปโปรไฟล์" />
           <h1>{block.name}</h1>
           <p className="headline">{block.title}</p>
           <p className="contact">

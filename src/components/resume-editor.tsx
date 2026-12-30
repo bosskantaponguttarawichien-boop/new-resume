@@ -1,5 +1,6 @@
 "use client";
 
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -57,6 +58,15 @@ export function ResumeEditor({
     // Its line breaking differs from that of the printed page. See globals.css instead.
     injectCSS: false,
     editorProps: {
+      decorations: (state) => DecorationSet.create(state.doc, [
+        Decoration.widget(1, () => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "plain-photo";
+          button.setAttribute("aria-label", "ปรับรูปโปรไฟล์");
+          return button;
+        }, { key: "profile-photo", side: -1, ignoreSelection: true }),
+      ]),
       attributes: { class: "resume", "aria-label": "เนื้อหา resume", spellcheck: "false" },
     },
     onSelectionUpdate: ({ editor }) => {
