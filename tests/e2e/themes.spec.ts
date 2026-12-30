@@ -137,6 +137,7 @@ test.describe("on a computer", () => {
       storeTheme("timeline");
       const resume = sample("en");
       await open(page, "en");
+      await page.getByRole("button", { name: "ดูตามธีม" }).click();
       const paper = page.locator(".theme[data-page]").first();
       const changes = [
         [resume.title, " A"],

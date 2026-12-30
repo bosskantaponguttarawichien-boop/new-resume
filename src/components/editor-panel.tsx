@@ -135,7 +135,7 @@ function LinkForm({ editor, href, onClose }: { editor: Editor; href: string; onC
   );
 }
 
-export function EditorPanel({ editor }: { editor: Editor }) {
+export function EditorPanel({ editor, initiallyOpen }: { editor: Editor; initiallyOpen: boolean }) {
   const [linking, setLinking] = useState(false);
   const state = useEditorState({
     editor,
@@ -167,113 +167,115 @@ export function EditorPanel({ editor }: { editor: Editor }) {
       aria-label="เครื่องมือแก้ไข"
       className="editor-tools"
     >
-      <details>
+      <details open={initiallyOpen || undefined}>
         <summary>เครื่องมือแก้ไข</summary>
-        <div className="flex gap-1">
-          <Button
-            label="ย้อนกลับ"
-            disabled={!editor.can().undo()}
-            onClick={() => editor.chain().focus().undo().run()}
-          >
-            ↶
-          </Button>
-          <Button
-            label="ทำซ้ำ"
-            disabled={!editor.can().redo()}
-            onClick={() => editor.chain().focus().redo().run()}
-          >
-            ↷
-          </Button>
-          <Button
-            label="ตัวหนา"
-            disabled={!possible(bold)}
-            pressed={editor.isActive("bold")}
-            onClick={() => run(bold)}
-          >
-            <b>B</b>
-          </Button>
-          <Button
-            label="ลิงก์"
-            disabled={!canLink}
-            pressed={href !== ""}
-            onClick={() => setLinking(!linking)}
-          />
-        </div>
-        {linking && canLink && (
-          <LinkForm key={href} editor={editor} href={href} onClose={() => setLinking(false)} />
-        )}
-
-        {parts.map(({ part, pos, node }) => {
-          const name = PART_NAMES[part];
-          return (
-            <section key={part} aria-label={`จัดการ${name}`} className="mt-4">
-              <h2 className="mb-1 text-sm font-bold">{name}ที่กำลังแก้</h2>
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  label={`เลื่อน${name}ขึ้น`}
-                  disabled={!possible(move(pos, -1))}
-                  onClick={() => run(move(pos, -1))}
-                >
-                  ↑
-                </Button>
-                <Button
-                  label={`เลื่อน${name}ลง`}
-                  disabled={!possible(move(pos, 1))}
-                  onClick={() => run(move(pos, 1))}
-                >
-                  ↓
-                </Button>
-                <Button label={`ลบ${name}`} onClick={() => run(remove(pos))}>
-                  ลบ
-                </Button>
-                {part === "section" && (
-                  <Button
-                    label="ขึ้นหน้าใหม่"
-                    pressed={node.attrs.startOnNewPage}
-                    onClick={() =>
-                      run(setSectionAttr(pos, "startOnNewPage", !node.attrs.startOnNewPage))
-                    }
-                  />
-                )}
-                {CHILDREN[node.type.name]?.map((child) => (
-                  <Button
-                    key={child}
-                    label={`+ ${PART_NAMES[child]}`}
-                    onClick={() => run(add(child))}
-                  />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-
-        <h2 className="mt-5 mb-1 text-sm font-bold">หัวข้อทั้งหมด</h2>
-        <ul>
-          {sections.map(({ pos, heading, hidden }) => (
-            <li key={pos} className="flex items-center gap-1 border-t border-[#e1e8ec] py-1">
-              <span className="min-w-0 flex-1 truncate text-sm">{heading}</span>
-              <Button
-                label={`${hidden ? "แสดง" : "ซ่อน"} ${heading}`}
-                pressed={hidden}
-                onClick={() => run(setSectionAttr(pos, "hidden", !hidden))}
-              >
-                {hidden ? "แสดง" : "ซ่อน"}
-              </Button>
-            </li>
-          ))}
-        </ul>
-
-        <h2 className="mt-5 mb-1 text-sm font-bold">เพิ่มหัวข้อ</h2>
-        <div className="flex flex-wrap gap-1">
-          {(Object.keys(NEW_SECTIONS) as SectionType[]).map((type) => (
+        <div className="editor-tools-content">
+          <div className="flex gap-1">
             <Button
-              key={type}
-              label={`เพิ่มหัวข้อ ${NEW_SECTIONS[type]}`}
-              onClick={() => run(addSection(type))}
+              label="ย้อนกลับ"
+              disabled={!editor.can().undo()}
+              onClick={() => editor.chain().focus().undo().run()}
             >
-              + {NEW_SECTIONS[type]}
+              ↶
             </Button>
-          ))}
+            <Button
+              label="ทำซ้ำ"
+              disabled={!editor.can().redo()}
+              onClick={() => editor.chain().focus().redo().run()}
+            >
+              ↷
+            </Button>
+            <Button
+              label="ตัวหนา"
+              disabled={!possible(bold)}
+              pressed={editor.isActive("bold")}
+              onClick={() => run(bold)}
+            >
+              <b>B</b>
+            </Button>
+            <Button
+              label="ลิงก์"
+              disabled={!canLink}
+              pressed={href !== ""}
+              onClick={() => setLinking(!linking)}
+            />
+          </div>
+          {linking && canLink && (
+            <LinkForm key={href} editor={editor} href={href} onClose={() => setLinking(false)} />
+          )}
+
+          {parts.map(({ part, pos, node }) => {
+            const name = PART_NAMES[part];
+            return (
+              <section key={part} aria-label={`จัดการ${name}`} className="mt-4">
+                <h2 className="mb-1 text-sm font-bold">{name}ที่กำลังแก้</h2>
+                <div className="flex flex-wrap gap-1">
+                  <Button
+                    label={`เลื่อน${name}ขึ้น`}
+                    disabled={!possible(move(pos, -1))}
+                    onClick={() => run(move(pos, -1))}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    label={`เลื่อน${name}ลง`}
+                    disabled={!possible(move(pos, 1))}
+                    onClick={() => run(move(pos, 1))}
+                  >
+                    ↓
+                  </Button>
+                  <Button label={`ลบ${name}`} onClick={() => run(remove(pos))}>
+                    ลบ
+                  </Button>
+                  {part === "section" && (
+                    <Button
+                      label="ขึ้นหน้าใหม่"
+                      pressed={node.attrs.startOnNewPage}
+                      onClick={() =>
+                        run(setSectionAttr(pos, "startOnNewPage", !node.attrs.startOnNewPage))
+                      }
+                    />
+                  )}
+                  {CHILDREN[node.type.name]?.map((child) => (
+                    <Button
+                      key={child}
+                      label={`+ ${PART_NAMES[child]}`}
+                      onClick={() => run(add(child))}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+
+          <h2 className="mt-5 mb-1 text-sm font-bold">หัวข้อทั้งหมด</h2>
+          <ul>
+            {sections.map(({ pos, heading, hidden }) => (
+              <li key={pos} className="flex items-center gap-1 border-t border-[#e1e8ec] py-1">
+                <span className="min-w-0 flex-1 truncate text-sm">{heading}</span>
+                <Button
+                  label={`${hidden ? "แสดง" : "ซ่อน"} ${heading}`}
+                  pressed={hidden}
+                  onClick={() => run(setSectionAttr(pos, "hidden", !hidden))}
+                >
+                  {hidden ? "แสดง" : "ซ่อน"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+
+          <h2 className="mt-5 mb-1 text-sm font-bold">เพิ่มหัวข้อ</h2>
+          <div className="flex flex-wrap gap-1">
+            {(Object.keys(NEW_SECTIONS) as SectionType[]).map((type) => (
+              <Button
+                key={type}
+                label={`เพิ่มหัวข้อ ${NEW_SECTIONS[type]}`}
+                onClick={() => run(addSection(type))}
+              >
+                + {NEW_SECTIONS[type]}
+              </Button>
+            ))}
+          </div>
         </div>
       </details>
     </aside>

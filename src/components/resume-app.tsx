@@ -36,7 +36,7 @@ import { PhotoDialog } from "./photo-dialog";
 import { ThemePaper } from "./theme-paper";
 import { ThemePicker } from "./theme-picker";
 
-// Load the rich-text editor only when a desktop user opens it.
+// Load the rich-text editor when the document tools are opened.
 const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.ResumeEditor), {
   ssr: false,
 });
@@ -79,6 +79,8 @@ export function ResumeApp({
   // Typing stays quick while the other theme catches up.
   const themeResume = useDeferredValue(resume);
   const [editing, setEditing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [toolsInitiallyOpen, setToolsInitiallyOpen] = useState(false);
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
   const [photo, setPhoto] = useState(storedPhoto);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -143,13 +145,14 @@ export function ResumeApp({
   function preview() {
     sessionStorage.removeItem("resume-paper-editor");
     setMode("preview");
+    setReading(false);
     void autosave.save();
   }
   function openPaper() {
     inlineEditor.current?.blur();
-    document.getElementById("document-actions")?.hidePopover();
     if (canEdit) sessionStorage.setItem("resume-paper-editor", "on");
-    else setEditing(true);
+    setToolsInitiallyOpen(true);
+    setEditing(true);
     setMode("paper");
   }
   function editInline(event: MouseEvent<HTMLDivElement>, target: Element) {
@@ -187,6 +190,7 @@ export function ResumeApp({
   }
 
   function chooseTheme(next: typeof theme) {
+    inlineEditor.current?.blur();
     setEditing(false);
     choose(next);
   }
@@ -255,13 +259,15 @@ export function ResumeApp({
     requestAnimationFrame(() => window.print());
   }
 
-  const appearance = (
-    <>
-      <ThemePicker theme={theme} onChoose={chooseTheme} />
-      <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-      {columns && mode === "paper" && <ViewSwitch editing={editing} onChange={setEditing} />}
-    </>
-  );
+  function switchView(edit: boolean) {
+    inlineEditor.current?.blur();
+    if (mode === "paper" && columns) {
+      setEditing(edit);
+      return;
+    }
+    if (mode === "paper") preview();
+    setReading(!edit);
+  }
 
   return (
     <>
@@ -277,12 +283,6 @@ export function ResumeApp({
           <LanguageNav current={resume.lang} onOpen={saveAndOpen} />
           <button type="button" className="more-action" popoverTarget="document-actions" aria-label="เมนูเพิ่มเติม">•••</button>
           <div id="document-actions" popover="auto" className="document-actions">
-            {(!canEdit || mode === "preview") && appearance}
-            {mode === "preview" && <HeaderButton onClick={openPaper}>{canEdit ? "แก้บนกระดาษ" : "จัดการหัวข้อ"}</HeaderButton>}
-            {mode === "paper" && <HeaderButton onClick={() => {
-              document.getElementById("document-actions")?.hidePopover();
-              preview();
-            }}>แก้บน A4</HeaderButton>}
             <HeaderButton disabled={unopened || !pageCount} onClick={exportPdf}>ส่งออก PDF</HeaderButton>
             <InstallButton />
             <HeaderButton onClick={() => setBackupOpen(true)}>สำรอง</HeaderButton>
@@ -307,6 +307,20 @@ export function ResumeApp({
           </div>
         )}
       </header>
+      <section className="workspace-tools no-print" aria-label="เครื่องมือเรซูเม่">
+        <div className="appearance">
+          <ThemePicker theme={theme} onChoose={chooseTheme} />
+          <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
+          <ViewSwitch editing={mode === "paper" ? showEditor : !reading} onChange={switchView} />
+          {mode === "paper" && <HeaderButton onClick={preview}>แก้บน A4</HeaderButton>}
+        </div>
+        {!showEditor && (
+          <button type="button" className="open-editor-tools" aria-expanded={false} onClick={openPaper}>
+            <span aria-hidden="true">▸</span> เครื่องมือแก้ไข
+          </button>
+        )}
+        <div ref={setToolsHost} />
+      </section>
       <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
         {mode === "paper" && (
           <aside className="document-rail no-print" aria-label="เอกสาร">
@@ -325,8 +339,6 @@ export function ResumeApp({
                 </div>
               ))}
             </nav>
-            <div className="appearance">{appearance}</div>
-            <div ref={setToolsHost} />
           </aside>
         )}
         <div ref={stage} className="document-stage"
@@ -336,7 +348,7 @@ export function ResumeApp({
               event.preventDefault();
             }
           }}
-          data-inline={mode === "preview" || undefined}
+          data-inline={(mode === "preview" && !reading) || undefined}
           data-photo={photo ? layout.photoPosition ?? "right" : undefined}
           data-font={layout.font} data-name-size={layout.namePt} data-heading-size={layout.headingPt} data-body-size={layout.bodyPt}
           data-photo-size={layout.photoMm}
@@ -348,7 +360,7 @@ export function ResumeApp({
               if (target.closest(".plain-photo")) openPhoto();
               return;
             }
-            if (mode === "preview" && !event.metaKey && !event.ctrlKey && window.getSelection()?.isCollapsed) editInline(event, target);
+            if (mode === "preview" && !reading && !event.metaKey && !event.ctrlKey && window.getSelection()?.isCollapsed) editInline(event, target);
           }}>
           {mode === "paper" && (
             <ResumeEditor
@@ -359,6 +371,7 @@ export function ResumeApp({
               onReady={setEditorReady}
               visible={showEditor}
               toolsHost={toolsHost}
+              toolsInitiallyOpen={toolsInitiallyOpen}
               onActivePart={setActivePart}
               goTo={goTo}
             />

@@ -75,22 +75,19 @@ export async function open(page: Page, lang: Lang) {
   await page.goto(`/${lang}`);
   if (await page.evaluate(() => matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)").matches)) {
     if (!(await page.evaluate(() => sessionStorage.getItem("resume-paper-editor") === "on"))) {
-      await revealActions(page);
-      await page.getByRole("button", { name: "แก้บนกระดาษ" }).click();
+      await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     }
   }
   await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
 }
 
-/** Compact devices keep document settings in the toolbar menu. */
+/** Opens secondary actions such as PDF export and backup. */
 export async function revealActions(page: Page) {
   const menu = page.locator("#document-actions");
   if (!(await menu.isVisible())) await page.getByRole("button", { name: "เมนูเพิ่มเติม" }).click();
 }
 
 export async function chooseTheme(page: Page, label: string) {
-  const picker = page.getByRole("combobox", { name: "ธีม" });
-  if (!(await picker.isVisible())) await revealActions(page);
-  await picker.selectOption({ label });
   if (await page.locator("#document-actions").isVisible()) await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "ธีม" }).selectOption({ label });
 }

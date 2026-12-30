@@ -34,6 +34,7 @@ export function ResumeEditor({
   visible,
   goTo,
   toolsHost,
+  toolsInitiallyOpen,
   onActivePart,
 }: {
   /** Becomes the content only when the editor starts. */
@@ -46,6 +47,7 @@ export function ResumeEditor({
   visible: boolean;
   /** Puts the cursor in this part of the resume: a block id, or a line of the header. */
   toolsHost: HTMLDivElement | null;
+  toolsInitiallyOpen: boolean;
   onActivePart: (part: string) => void;
   goTo: { part: string } | null;
 }) {
@@ -113,7 +115,7 @@ export function ResumeEditor({
 
   return (
     <div className={`no-print min-w-0 flex-1 items-start ${visible ? "flex" : "hidden"}`}>
-      {visible && toolsHost && createPortal(<EditorPanel editor={editor} />, toolsHost)}
+      {visible && toolsHost && createPortal(<EditorPanel editor={editor} initiallyOpen={toolsInitiallyOpen} />, toolsHost)}
       <div className="min-w-0 flex-1">
         <PaperFrame>
           <div ref={sheetsRef} className="sheets" aria-hidden>
