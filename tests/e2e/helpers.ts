@@ -36,6 +36,9 @@ export const readPhoto = (): string | null =>
 export const readTheme = () =>
   JSON.parse(readFileSync(path.join(CONTENT_DIR, "settings.json"), "utf8")).theme;
 
+export const readLayout = () =>
+  JSON.parse(readFileSync(path.join(CONTENT_DIR, "settings.json"), "utf8")).layout;
+
 export function store(resume: Resume) {
   mkdirSync(CONTENT_DIR, { recursive: true });
   writeFileSync(file(resume.lang), JSON.stringify(resume, null, 2));

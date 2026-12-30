@@ -7,6 +7,7 @@ import {
   long,
   open,
   readStored,
+  readLayout,
   revealActions,
   sample,
   store,
@@ -192,7 +193,7 @@ test("resize the profile photo where its A4 preview is visible", async ({ page }
   await expect(page.locator("[data-page] .profile-band.position-left")).toBeVisible();
   await expect(photo).toBeInViewport();
   await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
-  await expect.poll(() => readStored("en").layout?.photoMm).toBe(42);
+  await expect.poll(() => readLayout()?.photoMm).toBe(42);
 });
 
 test("edit document spacing and keep it in the themed A4 and PDF", async ({ page }) => {
@@ -216,7 +217,7 @@ test("edit document spacing and keep it in the themed A4 and PDF", async ({ page
   await expect.poll(lineHeight).toBe(baseline);
   await spacing.getByRole("button", { name: "ห่าง", exact: true }).click();
   await tools.click();
-  await expect.poll(() => readStored("en").layout?.spacing).toBe("loose");
+  await expect.poll(() => readLayout()?.spacing).toBe("loose");
   await page.reload();
   const paper = page.locator(".theme[data-page]").first();
   await expect(paper).toHaveCSS("line-height", "21.888px");
@@ -247,10 +248,42 @@ test("round the photo into a circle and retain the shape in print", async ({ pag
   expect(bounds.height).toBeCloseTo(bounds.width, 0);
 
   await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
-  await expect.poll(() => readStored("en").layout?.photoRoundness).toBe(100);
+  await expect.poll(() => readLayout()?.photoRoundness).toBe(100);
   await page.reload();
   await expect(photo).toHaveCSS("border-radius", "50%");
   await page.emulateMedia({ media: "print" });
   await expect(photo).toHaveCSS("border-radius", "50%");
   expect(await readPdf(await page.pdf({ preferCSSPageSize: true }))).not.toHaveLength(0);
+});
+
+test("share layout changes between Thai and English without overwriting either resume", async ({ page }) => {
+  const thai = { ...sample("th"), layout: { photoMm: 24, spacing: "compact" as const } };
+  const english = { ...sample("en"), layout: { photoMm: 30, spacing: "loose" as const } };
+  store(thai);
+  store(english);
+  storePhoto(await page.evaluate(() => document.createElement("canvas").toDataURL("image/jpeg")));
+  await open(page, "th");
+  const stage = page.locator(".document-stage");
+  await expect(stage).toHaveAttribute("data-photo-size", "24");
+  await page.getByRole("button", { name: "เปลี่ยนรูป" }).click();
+  await page.getByRole("button", { name: "ปรับขนาดบน A4" }).click();
+  await page.getByRole("slider", { name: /ขนาดรูป/ }).fill("36");
+  await page.getByRole("slider", { name: "ความมนของรูป" }).fill("100");
+
+  // Leave right away, before the debounced save.
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(stage).toHaveAttribute("data-photo-size", "36");
+  await expect(page.locator("[data-page] .plain-photo").first()).toHaveCSS("border-radius", "50%");
+  await page.getByRole("button", { name: "เครื่องมือแก้ไข", exact: true }).click();
+  const spacing = page.getByRole("group", { name: "ระยะห่าง" });
+  await expect(spacing.getByRole("button", { name: "ชิด", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await spacing.getByRole("button", { name: "ห่าง", exact: true }).click();
+  await page.getByRole("link", { name: "ไทย" }).click();
+  await expect(page).toHaveURL(/\/th$/);
+  await expect(stage).toHaveAttribute("data-photo-size", "36");
+  await page.getByRole("button", { name: "เครื่องมือแก้ไข", exact: true }).click();
+  await expect(spacing.getByRole("button", { name: "ห่าง", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(readStored("th")).toEqual(thai);
+  expect(readStored("en")).toEqual(english);
 });

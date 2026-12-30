@@ -102,7 +102,7 @@ test.describe("on a tablet", () => {
     await open(page, "th");
     await page.route("**/api/settings", (route) => route.fulfill({ status: 502 }));
     await chooseTheme(page, "โมเสก");
-    await expect(page.getByText("ยังบันทึกธีมไม่ได้")).toBeVisible();
+    await expect(page.getByText("ยังบันทึกรูปแบบไม่ได้")).toBeVisible();
     await expect(page.locator(".theme-tiles[data-page]").first()).toBeVisible();
   });
 });
