@@ -15,11 +15,16 @@ export function editPaperElement(host: HTMLElement, value: string, label: string
     if (finished) return;
     finished = true;
     window.removeEventListener("pagehide", saveOnExit, true);
+    document.removeEventListener("visibilitychange", saveWhenHidden);
     const next = editor.innerText.replace(/\u00a0/g, " ");
     host.replaceChildren(...nodes);
     if (save && next !== value) commit(next);
   }
   const saveOnExit = () => finish(true);
+  const saveWhenHidden = () => {
+    if (document.hidden) finish(true);
+  };
+  document.addEventListener("visibilitychange", saveWhenHidden);
   window.addEventListener("pagehide", saveOnExit, { capture: true, once: true });
   editor.addEventListener("blur", () => finish(true), { once: true });
   editor.addEventListener("keydown", (event) => {
