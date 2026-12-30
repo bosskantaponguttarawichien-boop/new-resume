@@ -299,7 +299,7 @@ body {
     min-height: 2.5rem;
     padding: .5rem .8rem;
   }
-  .lang-nav a[aria-current], .appearance .action-item[aria-pressed="true"], .document-outline button[aria-current] {
+  .lang-nav a[aria-current], .document-outline button[aria-current] {
     background: var(--selected);
     color: var(--ink-blue);
     font-weight: 600;
@@ -341,7 +341,29 @@ body {
   .document-outline button { display: flex; align-items: center; gap: .75rem; text-align: start; overflow-wrap: anywhere; }
   .document-outline svg { color: var(--ink-blue); flex: none; }
   .appearance, .editor-tools { border-top: 1px solid var(--rule); padding-block: .75rem; }
-  .theme-field { cursor: pointer; font-weight: 600; max-width: 100%; }
+  .theme-field { display: flex; align-items: center; gap: .55rem; cursor: pointer; font-weight: 600; }
+  .theme-dropdown:popover-open {
+    position: fixed; inset: var(--dropdown-top) auto auto var(--dropdown-left);
+    display: grid; width: min(13rem, calc(100vw - 1.5rem)); max-height: 62dvh;
+    overflow: auto; margin: 0; padding: .3rem; border: 1px solid var(--rule);
+    border-radius: .9rem; background: white; box-shadow: 0 8px 28px #172a3a22;
+  }
+  .theme-dropdown button {
+    cursor: pointer; min-height: 2.5rem; padding: .35rem .7rem; border-radius: .65rem; text-align: start;
+  }
+  .theme-dropdown button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: var(--ink-blue); background: var(--selected);
+  }
+  .photo-layout-panel {
+    position: fixed; inset: auto 0 0; z-index: 11; display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .8rem;
+    width: min(100%, 34rem); margin: auto; padding: .8rem .9rem calc(.8rem + env(safe-area-inset-bottom));
+    background: white; border: 1px solid var(--rule); border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -4px 20px #172a3a18;
+  }
+  .photo-layout-panel legend { padding: 0; }
+  .photo-layout-panel .action-item { background: var(--ink-blue); color: white; cursor: pointer; }
+  .zoom-tools[hidden] { display: none; }
   .editor-tools summary { cursor: pointer; padding: .65rem .8rem; font-weight: 600; }
   .editor-tools details[open] summary { margin-bottom: .5rem; }
   .document-stage { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 1rem; padding: 1.5rem clamp(.5rem, 2vw, 2rem) 5rem; }

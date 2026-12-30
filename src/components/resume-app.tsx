@@ -21,7 +21,7 @@ import type { Settings } from "@/lib/themes";
 import { useAutosave, useAutosaveState, useReloadWhenBack } from "@/lib/use-autosave";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { useTheme } from "@/lib/use-theme";
-import { layoutStyle } from "./document-layout";
+import { layoutStyle, PhotoLayout } from "./document-layout";
 import { BackupDialog } from "./backup-dialog";
 import {
   ConflictNotice,
@@ -78,11 +78,11 @@ export function ResumeApp({
   // Typing stays quick while the other theme catches up.
   const themeResume = useDeferredValue(resume);
   const [editing, setEditing] = useState(false);
-  const [reading, setReading] = useState(false);
   const [toolsInitiallyOpen, setToolsInitiallyOpen] = useState(false);
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
   const [photo, setPhoto] = useState(storedPhoto);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoLayoutOpen, setPhotoLayoutOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const [activePart, setActivePart] = useState("name");
@@ -91,7 +91,6 @@ export function ResumeApp({
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = mode === "paper" && (!columns || editing);
-  const showingTheme = mode === "paper" ? !showEditor : reading;
   const pending = status !== "saved";
 
   useEffect(() => {
@@ -145,10 +144,10 @@ export function ResumeApp({
   function preview() {
     sessionStorage.removeItem("resume-paper-editor");
     setMode("preview");
-    setReading(false);
     void autosave.save();
   }
   function openPaper() {
+    setPhotoLayoutOpen(false);
     inlineEditor.current?.blur();
     if (canEdit) sessionStorage.setItem("resume-paper-editor", "on");
     setToolsInitiallyOpen(true);
@@ -201,7 +200,17 @@ export function ResumeApp({
     setGoTo({ part });
   }, []);
 
-  const openPhoto = useCallback(() => setPhotoOpen(true), []);
+  const openPhoto = useCallback(() => {
+    setPhotoLayoutOpen(false);
+    setPhotoOpen(true);
+  }, []);
+
+  function adjustPhotoLayout() {
+    setPhotoOpen(false);
+    preview();
+    setPhotoLayoutOpen(true);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+  }
 
   function photoSaved(next: Photo) {
     setPhoto(next);
@@ -259,16 +268,6 @@ export function ResumeApp({
     requestAnimationFrame(() => window.print());
   }
 
-  function showTheme() {
-    inlineEditor.current?.blur();
-    if (mode === "paper" && columns) {
-      setEditing(false);
-      return;
-    }
-    if (mode === "paper") preview();
-    setReading(true);
-  }
-
   return (
     <>
       <header className="safe-header no-print workspace-header">
@@ -311,7 +310,6 @@ export function ResumeApp({
         <div className="appearance">
           <ThemePicker theme={theme} onChoose={chooseTheme} />
           <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-          <HeaderButton aria-pressed={showingTheme} disabled={showingTheme} onClick={showTheme}>ดูตามธีม</HeaderButton>
           {mode === "paper" && <HeaderButton onClick={preview}>แก้บน A4</HeaderButton>}
         </div>
         {!showEditor && (
@@ -321,7 +319,7 @@ export function ResumeApp({
         )}
         <div ref={setToolsHost} />
       </section>
-      <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
+      <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
         {mode === "paper" && (
           <aside className="document-rail no-print" aria-label="เอกสาร">
             <h2>เอกสาร</h2>
@@ -348,7 +346,7 @@ export function ResumeApp({
               event.preventDefault();
             }
           }}
-          data-inline={(mode === "preview" && !reading) || undefined}
+          data-inline={(mode === "preview" && !photoLayoutOpen) || undefined}
           data-photo={photo ? layout.photoPosition ?? "right" : undefined}
           data-font={layout.font} data-name-size={layout.namePt} data-heading-size={layout.headingPt} data-body-size={layout.bodyPt}
           data-photo-size={layout.photoMm}
@@ -360,7 +358,7 @@ export function ResumeApp({
               if (target.closest(".plain-photo")) openPhoto();
               return;
             }
-            if (mode === "preview" && !reading && !event.metaKey && !event.ctrlKey && window.getSelection()?.isCollapsed) editInline(event, target);
+            if (mode === "preview" && !photoLayoutOpen && !event.metaKey && !event.ctrlKey && window.getSelection()?.isCollapsed) editInline(event, target);
           }}>
           {mode === "paper" && (
             <ResumeEditor
@@ -402,7 +400,7 @@ export function ResumeApp({
           )}
         </div>
       </main>
-      <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
+      <div hidden={photoLayoutOpen} className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
         <span role="status" className="page-count">{pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</span>
         <button type="button" aria-label="ย่อ" disabled={zoom <= 50} onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button>
         <button type="button" title="ปรับให้พอดี" aria-label="ปรับให้พอดี" onClick={() => setZoom(100)}>{zoom}%</button>
@@ -415,8 +413,17 @@ export function ResumeApp({
           onClose={() => setBackupOpen(false)}
         />
       )}
+      {photoLayoutOpen && (
+        <section className="photo-layout-panel no-print" aria-label="ปรับขนาดรูปบน A4">
+          <PhotoLayout layout={layout} change={updateLayout} />
+          <HeaderButton onClick={() => {
+            setPhotoLayoutOpen(false);
+            void autosave.save();
+          }}>เสร็จแล้ว</HeaderButton>
+        </section>
+      )}
       {photoOpen && (
-        <PhotoDialog layout={layout} onLayout={updateLayout} photo={photo} onSaved={photoSaved} onClose={() => setPhotoOpen(false)} />
+        <PhotoDialog onAdjustLayout={adjustPhotoLayout} photo={photo} onSaved={photoSaved} onClose={() => setPhotoOpen(false)} />
       )}
     </>
   );

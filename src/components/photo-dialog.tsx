@@ -12,8 +12,6 @@ import {
   type Photo,
 } from "@/lib/photo";
 import { OFFLINE, problemOf, readJson, sendJson } from "@/lib/request";
-import type { DocumentLayout } from "@/lib/resume";
-import { PhotoLayout } from "./document-layout";
 import { Dialog, DialogButton, FileInput } from "./dialog";
 
 /** Below this, the photo looks blurred on paper. */
@@ -64,13 +62,12 @@ async function send(photo: Photo): Promise<string | null> {
 /** Picks, crops, replaces and removes the photo. */
 export function PhotoDialog({
   photo,
-  layout, onLayout,
+  onAdjustLayout,
   onSaved,
   onClose,
 }: {
   photo: Photo;
-  layout: DocumentLayout;
-  onLayout: (next: DocumentLayout) => void;
+  onAdjustLayout: () => void;
   onSaved: (photo: Photo) => void;
   onClose: () => void;
 }) {
@@ -223,7 +220,7 @@ export function PhotoDialog({
             setError("เปิดรูปเดิมไม่ได้ กรุณาเลือกรูปใหม่");
           }
         }}>ครอปรูปเดิม</DialogButton>
-        <PhotoLayout layout={layout} change={onLayout} />
+        <DialogButton onClick={onAdjustLayout} className="ml-2 mt-2">ปรับขนาดบน A4</DialogButton>
       </>}
       <p role="alert" className="min-h-6 pt-2 text-[#a3261f]">
         {error}

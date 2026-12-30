@@ -121,13 +121,13 @@ test("add a section on a phone through the paper editor", async ({ page }) => {
   store(sample("en"));
   await open(page, "en");
   const toolbar = page.getByRole("region", { name: "เครื่องมือเรซูเม่" });
-  await expect(toolbar.getByRole("combobox", { name: "ธีม" })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: /^เลือกธีม:/ })).toBeVisible();
   await expect(toolbar.getByText("ธีม", { exact: true })).toHaveCount(0);
   await expect(toolbar.getByRole("button", { name: "แก้ข้อความ", exact: true })).toHaveCount(0);
   await expect(toolbar.getByRole("button", { name: "ใส่รูป" })).toBeVisible();
-  await toolbar.getByRole("button", { name: "ดูตามธีม" }).click();
-  await page.locator("[data-page] h1").tap();
-  await expect(page.locator(".paper-inline-editor")).toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "ดูตามธีม", exact: true })).toHaveCount(0);
+  await chooseTheme(page, "โมเสก");
+  await expect(toolbar.getByRole("button", { name: "เลือกธีม: โมเสก" })).toBeVisible();
   await toolbar.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
   await page.getByRole("button", { name: "เพิ่มหัวข้อ ข้อความ" }).click();
   await page.keyboard.type("Hobbies");
@@ -163,4 +163,25 @@ test("edit a themed resume on A4, zoom, and export from the menu", async ({ page
   await expect(page.locator("body")).toHaveAttribute("data-printed", "true");
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   expect(letters(pdf[0].text).toLowerCase()).toContain("alexupdated");
+});
+
+test("resize the profile photo where its A4 preview is visible", async ({ page }) => {
+  storeTheme("tiles");
+  store(sample("en"));
+  storePhoto(await page.evaluate(() => document.createElement("canvas").toDataURL("image/jpeg")));
+  await open(page, "en");
+  await page.getByRole("button", { name: "เปลี่ยนรูป" }).click();
+  await page.getByRole("button", { name: "ปรับขนาดบน A4" }).click();
+  const panel = page.getByRole("region", { name: "ปรับขนาดรูปบน A4" });
+  const photo = page.locator("[data-page] .photo").first();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(photo).toBeInViewport();
+  const starting = (await photo.boundingBox())!.width;
+  await panel.getByRole("slider").fill("42");
+  await expect.poll(async () => (await photo.boundingBox())!.width).toBeGreaterThan(starting);
+  await panel.getByLabel("ตำแหน่งรูป").selectOption("left");
+  await expect(page.locator("[data-page] .profile-band.position-left")).toBeVisible();
+  await expect(photo).toBeInViewport();
+  await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
+  await expect.poll(() => readStored("en").layout?.photoMm).toBe(42);
 });
