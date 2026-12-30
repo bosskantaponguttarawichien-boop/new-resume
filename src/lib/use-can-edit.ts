@@ -8,10 +8,12 @@ function subscribe(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
+export const supportsDesktopEditor = () => window.matchMedia(CAN_EDIT).matches;
+
 /** Whether this device has a mouse and room for the editor. */
 export const useCanEdit = () =>
   useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(CAN_EDIT).matches,
+    supportsDesktopEditor,
     () => false,
   );

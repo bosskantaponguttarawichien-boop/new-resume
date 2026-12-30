@@ -1,11 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Block } from "@/lib/blocks";
 import { paginate } from "@/lib/paginate";
 import type { Resume } from "@/lib/resume";
 import { themeContent } from "@/lib/theme-content";
 import type { ColumnTheme } from "@/lib/themes";
+import { observePaperLayout } from "./observe-paper-layout";
 import { PaperFrame } from "./paper-frame";
 import { ResumeBlocks } from "./resume-blocks";
 import { SideBlocks } from "./side-blocks";
@@ -19,16 +20,11 @@ export function ThemePaper({
   resume,
   theme,
   onPageCount,
-  onPick,
-  onPickPhoto,
   className: frameClass = "",
 }: {
   resume: Resume;
   theme: ColumnTheme;
   onPageCount: (count: number) => void;
-  /** Called with the part of the resume that was clicked: a block id, or a header line. */
-  onPick?: (part: string, field?: string) => void;
-  onPickPhoto: () => void;
   className?: string;
 }) {
   const content = useMemo(() => themeContent(resume), [resume]);
@@ -38,7 +34,6 @@ export function ThemePaper({
 
   useLayoutEffect(() => {
     const measure = measureRef.current!;
-    let cancelled = false;
 
     const split = (name: "side" | "main") => {
       const blocks: Pick<Block, "keepWithNext" | "startOnNewPage">[] = content[name];
@@ -57,7 +52,7 @@ export function ThemePaper({
 
     const run = () => {
       // Printing hides this element; keep the pages from before in that case.
-      if (cancelled || measure.offsetWidth === 0) return;
+      if (measure.offsetWidth === 0) return;
       const side = split("side");
       const main = split("main");
       const count = Math.max(side.length, main.length, 1);
@@ -69,17 +64,8 @@ export function ThemePaper({
 
     // Laying out the text is what makes the browser ask for the fonts of this theme.
     measure.getBoundingClientRect();
-    let observer: ResizeObserver | undefined;
-    document.fonts.ready.then(() => {
-      if (cancelled) return;
-      observer = new ResizeObserver(run);
-      measure.querySelectorAll(".all .side, .all .main, .top").forEach((e) => observer!.observe(e));
-      run();
-    });
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-    };
+    const columns = measure.querySelectorAll(".all .side, .all .main, .top");
+    return observePaperLayout(columns, run, true);
   }, [content, parts, onPageCount]);
 
   const column = (name: "side" | "main", indexes: number[] | null) => {
@@ -103,16 +89,6 @@ export function ThemePaper({
         )}
       </div>
     );
-  };
-
-  const pick = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest(".photo")) return onPickPhoto();
-    // Links still open, and selecting text to copy is not a click.
-    if (target.closest("a") || !window.getSelection()?.isCollapsed) return;
-    const part = target.closest<HTMLElement>("[data-edit], [data-block]");
-    const name = part?.dataset.edit ?? part?.dataset.block;
-    if (name && name !== LEAD) onPick?.(name, target.closest<HTMLElement>("[data-form-field]")?.dataset.formField);
   };
 
   const className = `page resume theme theme-${theme}`;
@@ -142,9 +118,7 @@ export function ThemePaper({
         </div>
       </div>
 
-      <PaperFrame
-        className={`min-w-0 flex-1 ${onPick ? "theme-pick" : ""} ${frameClass}`}
-        onClick={pick}>
+      <PaperFrame className={`min-w-0 flex-1 ${frameClass}`}>
         {pages.map((page, i) => (
           <article key={i} className={className} data-page={i + 1}>
             {i === 0 && top}

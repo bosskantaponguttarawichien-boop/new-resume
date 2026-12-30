@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { toBlocks } from "@/lib/blocks";
 import { paginate } from "@/lib/paginate";
 import type { Resume } from "@/lib/resume";
+import { observePaperLayout } from "./observe-paper-layout";
 import { PaperFrame } from "./paper-frame";
 import { ResumeBlocks } from "./resume-blocks";
 
@@ -30,10 +31,8 @@ export function Paper({
 
   useLayoutEffect(() => {
     const measure = measureRef.current!;
-    let cancelled = false;
 
     const run = () => {
-      if (cancelled) return;
       const elements = measure.querySelectorAll<HTMLElement>("[data-block]");
       // Printing hides this element; keep the pages from before in that case.
       if (elements.length !== blocks.length || measure.offsetWidth === 0) return;
@@ -49,21 +48,7 @@ export function Paper({
       );
     };
 
-    // Fonts change line breaks, so nothing is measured before they are loaded.
-    let observer: ResizeObserver | undefined;
-    const start = () => {
-      if (cancelled) return;
-      observer = new ResizeObserver(run);
-      observer.observe(measure);
-      run();
-    };
-    // Without waiting when possible, so typing never shows a frame with the old pages.
-    if (document.fonts.status === "loaded") start();
-    else document.fonts.ready.then(start);
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-    };
+    return observePaperLayout([measure], run);
   }, [blocks, onPaginated]);
 
   return (

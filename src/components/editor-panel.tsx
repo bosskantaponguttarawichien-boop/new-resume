@@ -63,7 +63,9 @@ function Button({
       aria-pressed={pressed}
       disabled={disabled}
       // Keeps the cursor where it is in the text.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        if (!event.currentTarget.closest('[data-editor-visible="false"]')) event.preventDefault();
+      }}
       onClick={onClick}
       className="min-h-8 min-w-8 rounded-full border border-[#c4d0d7] bg-white px-2 text-sm hover:bg-[#e9f0f4] disabled:opacity-40 aria-pressed:border-[#172a3a] aria-pressed:bg-[#172a3a] aria-pressed:text-white"
     >
@@ -135,7 +137,14 @@ function LinkForm({ editor, href, onClose }: { editor: Editor; href: string; onC
   );
 }
 
-export function EditorPanel({ editor }: { editor: Editor }) {
+export function EditorPanel({
+  editor, editorVisible, onEditStructure, onShowTheme,
+}: {
+  editor: Editor;
+  editorVisible: boolean;
+  onEditStructure: () => void;
+  onShowTheme?: () => void;
+}) {
   const [linking, setLinking] = useState(false);
   const state = useEditorState({
     editor,
@@ -152,40 +161,48 @@ export function EditorPanel({ editor }: { editor: Editor }) {
     sections.push({ pos, heading, hidden: node.attrs.hidden });
   });
 
-  const run = (command: Command) => {
-    command(editor.state, editor.view.dispatch);
-    editor.view.focus();
+  const run = (command: Command, typeAfter = false) => {
+    if (!command(editor.state, editor.view.dispatch)) return;
+    if (editorVisible) {
+      editor.view.focus();
+    } else if (typeAfter) {
+      onEditStructure();
+      requestAnimationFrame(() => {
+        if (!editor.isDestroyed) editor.view.focus();
+      });
+    }
   };
   const possible = (command: Command) => command(state);
   const rich = selection.$from.parent.type.allowsMarkType(schema.marks.link);
   const href: string = editor.getAttributes("link").href ?? "";
-  const canLink = rich && (!selection.empty || href !== "");
+  const canLink = editorVisible && rich && (!selection.empty || href !== "");
   const bold = toggleMark(schema.marks.bold);
 
   return (
     <aside
       aria-label="เครื่องมือแก้ไข"
       className="editor-tools"
+      data-editor-visible={editorVisible}
     >
       <div className="editor-tools-content">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <Button
             label="ย้อนกลับ"
             disabled={!editor.can().undo()}
-            onClick={() => editor.chain().focus().undo().run()}
+            onClick={() => run(() => editor.commands.undo())}
           >
             ↶
           </Button>
           <Button
             label="ทำซ้ำ"
             disabled={!editor.can().redo()}
-            onClick={() => editor.chain().focus().redo().run()}
+            onClick={() => run(() => editor.commands.redo())}
           >
             ↷
           </Button>
           <Button
             label="ตัวหนา"
-            disabled={!possible(bold)}
+            disabled={!editorVisible || !possible(bold)}
             pressed={editor.isActive("bold")}
             onClick={() => run(bold)}
           >
@@ -197,6 +214,11 @@ export function EditorPanel({ editor }: { editor: Editor }) {
             pressed={href !== ""}
             onClick={() => setLinking(!linking)}
           />
+          {onShowTheme && (
+            editorVisible
+              ? <Button label="กลับไปธีมที่เลือก" onClick={onShowTheme} />
+              : <Button label="แก้โครงสร้างข้อความ" onClick={onEditStructure} />
+          )}
         </div>
         {linking && canLink && (
           <LinkForm key={href} editor={editor} href={href} onClose={() => setLinking(false)} />
@@ -238,7 +260,7 @@ export function EditorPanel({ editor }: { editor: Editor }) {
                   <Button
                     key={child}
                     label={`+ ${PART_NAMES[child]}`}
-                    onClick={() => run(add(child))}
+                    onClick={() => run(add(child), true)}
                   />
                 ))}
               </div>
@@ -268,7 +290,7 @@ export function EditorPanel({ editor }: { editor: Editor }) {
             <Button
               key={type}
               label={`เพิ่มหัวข้อ ${NEW_SECTIONS[type]}`}
-              onClick={() => run(addSection(type))}
+              onClick={() => run(addSection(type), true)}
             >
               + {NEW_SECTIONS[type]}
             </Button>

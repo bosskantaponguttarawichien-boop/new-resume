@@ -41,6 +41,7 @@ async function download(page: Page, button: string) {
 
 test("a backup has everything, also what was just typed, and brings it all back", async ({ page }) => {
   await open(page, "th");
+  await page.getByRole("button", { name: "แก้โครงสร้างข้อความ" }).click();
   await page.locator(".ProseMirror h1").click();
   await page.keyboard.press("End");
   await page.keyboard.type(" ใหม่");
@@ -98,6 +99,7 @@ test("nothing changes with a wrong file, or when cancelled", async ({ page }) =>
 
 test("does not make a backup while a change is not saved", async ({ page }) => {
   await open(page, "en");
+  await page.getByRole("button", { name: "แก้โครงสร้างข้อความ" }).click();
   await page.route("**/api/resume/en", (route) => route.abort());
   await page.locator(".ProseMirror h1").click();
   await page.keyboard.type("X");
