@@ -458,7 +458,11 @@ body {
     padding: .65rem .35rem; text-align: start; font-weight: 600; cursor: pointer;
   }
   .workspace-tools .editor-tools summary { padding: 0 .35rem; }
-  .workspace-tools .editor-tools details[open] > div { flex-wrap: wrap; }
+  .workspace-tools .editor-tools-content {
+    height: min(19rem, 38dvh);
+    overflow-y: auto;
+    padding: .35rem;
+  }
   .preview-navigation { display: none; }
   @media (max-width: 899px), (pointer: coarse) {
     .workspace[data-paper-editor] { display: block; }
