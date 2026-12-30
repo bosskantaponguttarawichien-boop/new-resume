@@ -128,7 +128,7 @@ body {
   --muted: #355a70;
   color: #202936;
   font-size: 9pt;
-  line-height: 1.36;
+  line-height: calc(1.36 * var(--cv-spacing, 1));
   overflow-wrap: break-word;
   /* The editor needs this to show spaces while typing, so paper has to do the same. */
   white-space: pre-wrap;
@@ -155,7 +155,7 @@ body {
 }
 
 .resume h2 {
-  padding-top: 3.2mm;
+  padding-top: calc(3.2mm * var(--cv-spacing, 1));
   padding-bottom: 1.2mm;
   color: var(--accent);
   font-size: 11pt;
@@ -502,5 +502,39 @@ body {
     .layout-sheet { top: auto; }
     .export-action[data-form] { display: none; }
     .section-form :is(h2,input,textarea,button) { scroll-margin-top: calc(var(--bar-height) + 3.6rem + env(safe-area-inset-top)); }
+  }
+}
+
+@media screen {
+  .preview-navigation, .preview-actions { display: none; }
+  .spacing-options legend { margin-bottom: .5rem; font-weight: 600; }
+  .spacing-options > div { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule); border-radius: .75rem; overflow: hidden; }
+  .spacing-options button { min-height: 2.75rem; cursor: pointer; }
+  .spacing-options button + button { border-left: 1px solid var(--rule); }
+  .spacing-options button[aria-pressed="true"] { background: var(--ink-blue); color: white; }
+  .layout-detail { border-block: 1px solid var(--rule); }
+  .layout-detail summary { padding: .7rem .25rem; cursor: pointer; }
+  .layout-detail summary small { display: block; margin-top: .25rem; color: #526176; }
+  .layout-detail[open] { padding-bottom: .75rem; }
+  .form-top button { min-width: 2.75rem; min-height: 2.75rem; }
+
+  @media (max-width: 899px), (pointer: coarse) {
+    .header-export, .header-format, .zoom-tools[data-preview] { display: none; }
+    .preview-navigation {
+      display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+      background: var(--workspace); padding: 0 max(.8rem, env(safe-area-inset-right)) 0 max(.8rem, env(safe-area-inset-left));
+    }
+    .preview-navigation select { min-height: 2.75rem; color: var(--ink-blue); font-size: .875rem; }
+    .preview-navigation select:disabled { opacity: 1; }
+    .preview-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; position: fixed; z-index: 6; inset: auto 0 0;
+      padding: .7rem max(.75rem, env(safe-area-inset-right)) calc(.7rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+      border-top: 1px solid var(--rule); background: white;
+    }
+    .preview-actions button { min-height: 2.75rem; border-radius: .75rem; font-weight: 650; }
+    .preview-actions .format-shortcut { border: 1px solid var(--ink-blue); }
+    .workspace[data-preview] .document-stage { padding-top: .35rem; padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+    .layout-sheet { max-height: min(64dvh, calc(100dvh - env(safe-area-inset-top) - 1rem)); }
+    .layout-sheet::before { content: ""; justify-self: center; width: 2rem; height: .25rem; border-radius: 1rem; background: var(--rule); }
   }
 }

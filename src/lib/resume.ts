@@ -63,6 +63,7 @@ const sectionSchema = z.discriminatedUnion("type", [
 ]);
 
 export const layoutSchema = z.object({
+  spacing: z.enum(["compact", "normal", "loose"]).optional(),
   font: z.enum(["sans", "serif", "prompt"]).optional(),
   namePt: z.number().int().min(14).max(32).optional(),
   headingPt: z.number().int().min(10).max(20).optional(),

@@ -60,6 +60,7 @@ test("document settings reflow the photo and type in preview and A4 export", asy
   await open(page, "en");
   await page.getByRole("button", { name: "ปรับรูปแบบ" }).click();
   const controls = page.getByRole("complementary", { name: "รูปแบบเอกสาร" });
+  await controls.getByText("ปรับละเอียด").click();
   await controls.getByLabel("ฟอนต์").selectOption("serif");
   await controls.getByRole("combobox", { name: "ชื่อ", exact: true }).selectOption("28");
   await controls.getByRole("combobox", { name: "หัวข้อ", exact: true }).selectOption("18");
@@ -147,4 +148,31 @@ test.describe("desktop guided editor", () => {
     await page.locator("[data-page] .headline").first().click();
     await expect(page.getByLabel("ตำแหน่งที่สมัคร")).toBeFocused();
   });
+});
+
+test("mobile preview jumps to a page and saves spacing used by PDF", async ({ page }) => {
+  storeTheme("capsule");
+  store(long(sample("en")));
+  await open(page, "en");
+  const picker = page.getByRole("combobox", { name: "ไปที่หน้า" });
+  await picker.selectOption("2");
+  await expect(picker).toHaveValue("2");
+  const secondPage = page.locator('[data-page="2"]');
+  await expect(secondPage).toBeInViewport();
+  const paper = page.locator("[data-page]").first();
+  const lineHeight = () => paper.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  const normal = await lineHeight();
+  await page.getByRole("button", { name: "ปรับรูปแบบ" }).click();
+  const compact = page.getByRole("button", { name: "กะทัดรัด" });
+  await compact.click();
+  await expect(compact).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(lineHeight).toBeLessThan(normal);
+  await page.getByRole("button", { name: "เสร็จแล้ว" }).click();
+  await expect.poll(() => readStored("en").layout?.spacing).toBe("compact");
+  const pages = await screenPages(page);
+  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
+  expect(pdf).toHaveLength(pages.length);
+  await page.reload();
+  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await expect.poll(lineHeight).toBeLessThan(normal);
 });

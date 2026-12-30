@@ -15,6 +15,7 @@ export function layoutStyle(layout: DocumentLayout): CSSProperties {
     "--cv-name": layout.namePt && layout.namePt + "pt",
     "--cv-heading": layout.headingPt && layout.headingPt + "pt",
     "--cv-body": layout.bodyPt && layout.bodyPt + "pt",
+    "--cv-spacing": layout.spacing === "compact" ? 0.89 : layout.spacing === "loose" ? 1.14 : undefined,
     "--cv-photo": (layout.photoMm ?? 28) + "mm",
   } as CSSProperties;
 }
@@ -68,52 +69,65 @@ export function DocumentControls({
     <aside className="layout-sheet no-print" aria-label="รูปแบบเอกสาร">
       <div className="form-top">
         <h2>รูปแบบเอกสาร</h2>
-        <button type="button" onClick={close}>
-          เสร็จแล้ว
-        </button>
+        <button type="button" aria-label="ปิดรูปแบบเอกสาร" onClick={close}>×</button>
       </div>
-      {children}
-      <div className="layout-fields">
-        <label>
-          ฟอนต์
-          <select
-            value={layout.font ?? ""}
-            onChange={(e) =>
-              change({ ...layout, font: (e.target.value || undefined) as DocumentLayout["font"] })
-            }
-          >
-            <option value="">ตามธีม</option>
-            <option value="sans">Noto Sans Thai</option>
-            <option value="serif">Noto Serif Thai</option>
-            <option value="prompt">Prompt</option>
-          </select>
-        </label>
-        {(
-          [
-            ["namePt", "ชื่อ", 14, 32],
-            ["headingPt", "หัวข้อ", 10, 20],
-            ["bodyPt", "เนื้อหา", 8, 14],
-          ] as const
-        ).map(([key, label, min, max]) => (
-          <label key={key}>
-            {label}
+      <fieldset className="spacing-options">
+        <legend>ระยะห่าง</legend>
+        <div>
+          {([["compact", "กะทัดรัด"], ["normal", "ปกติ"], ["loose", "โปร่ง"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={(layout.spacing ?? "normal") === value}
+              onClick={() => change({ ...layout, spacing: value === "normal" ? undefined : value })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <details className="layout-detail">
+        <summary>ปรับละเอียด <small>ธีม · ฟอนต์ · ขนาดตัวอักษร · รูป</small></summary>
+        {children}
+        <div className="layout-fields">
+          <label>
+            ฟอนต์
             <select
-              value={layout[key] ?? ""}
+              value={layout.font ?? ""}
               onChange={(e) =>
-                change({ ...layout, [key]: e.target.value ? Number(e.target.value) : undefined })
+                change({ ...layout, font: (e.target.value || undefined) as DocumentLayout["font"] })
               }
             >
               <option value="">ตามธีม</option>
-              {Array.from({ length: max - min + 1 }, (_, i) => (
-                <option key={i} value={min + i}>
-                  {min + i} pt
-                </option>
-              ))}
+              <option value="sans">Noto Sans Thai</option>
+              <option value="serif">Noto Serif Thai</option>
+              <option value="prompt">Prompt</option>
             </select>
           </label>
-        ))}
-      </div>
-      {hasPhoto && <PhotoLayout layout={layout} change={change} />}
+          {(
+            [
+              ["namePt", "ชื่อ", 14, 32],
+              ["headingPt", "หัวข้อ", 10, 20],
+              ["bodyPt", "เนื้อหา", 8, 14],
+            ] as const
+          ).map(([key, label, min, max]) => (
+            <label key={key}>
+              {label}
+              <select
+                value={layout[key] ?? ""}
+                onChange={(e) =>
+                  change({ ...layout, [key]: e.target.value ? Number(e.target.value) : undefined })
+                }
+              >
+                <option value="">ตามธีม</option>
+                {Array.from({ length: max - min + 1 }, (_, i) => (
+                  <option key={i} value={min + i}>
+                    {min + i} pt
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        {hasPhoto && <PhotoLayout layout={layout} change={change} />}
+      </details>
+      <button type="button" className="export-action" onClick={close}>เสร็จแล้ว</button>
     </aside>
   );
 }

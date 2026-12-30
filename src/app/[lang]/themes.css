@@ -19,7 +19,7 @@
   padding: 50px 52px 46px;
   color: #404040;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--cv-spacing, 1));
 }
 
 .theme .columns {
@@ -46,10 +46,10 @@
 }
 
 .theme h2 {
-  padding: 24px 0 9px;
+  padding: calc(24px * var(--cv-spacing, 1)) 0 calc(9px * var(--cv-spacing, 1));
   color: var(--h);
   font-size: 15.5px;
-  line-height: 1.4;
+  line-height: calc(1.4 * var(--cv-spacing, 1));
 }
 
 .theme h2 > span {
