@@ -12,7 +12,7 @@ import {
 } from "react";
 import { plainText } from "@/lib/builder";
 import { paperField } from "@/lib/paper-text";
-import { editPaperElement } from "./paper-edit";
+import { editPaperElement, focusPaper } from "./paper-edit";
 import { clearDrafts, hasDrafts } from "@/lib/autosave";
 import { forgetOffline, keepForOffline, refreshOffline } from "@/lib/offline";
 import type { Photo } from "@/lib/photo";
@@ -21,8 +21,7 @@ import type { Settings } from "@/lib/themes";
 import { useAutosave, useAutosaveState, useReloadWhenBack } from "@/lib/use-autosave";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { useTheme } from "@/lib/use-theme";
-import { SectionForm } from "./section-form";
-import { DocumentControls, layoutStyle } from "./document-layout";
+import { layoutStyle } from "./document-layout";
 import { BackupDialog } from "./backup-dialog";
 import {
   ConflictNotice,
@@ -63,14 +62,9 @@ export function ResumeApp({
   const { resume, status, revision } = useAutosaveState(autosave);
   const canEdit = useCanEdit();
   const [editorReady, setEditorReady] = useState(false);
-  const [mode, setMode] = useState<"form" | "preview" | "paper">("preview");
-  const [formPart, setFormPart] = useState("name");
-  const [focus, setFocus] = useState<{ block: string; field?: string } | null>(null);
-  const scrollMark = useRef({ page: 1, offset: 0 });
+  const [mode, setMode] = useState<"preview" | "paper">("preview");
   const stage = useRef<HTMLDivElement>(null);
   const inlineEditor = useRef<HTMLElement | null>(null);
-  const inForm = mode === "form";
-  const [formatOpen, setFormatOpen] = useState(false);
   const layout = resume.layout ?? {};
   const unopened = resume.sections.length === 0 && !resume.name && !resume.title && !resume.contact.length;
   const [pages, setPages] = useState<number[][]>([]);
@@ -95,7 +89,7 @@ export function ResumeApp({
   const [currentPage, setCurrentPage] = useState(1);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
-  const showEditor = canEdit && mode === "paper" && (!columns || editing);
+  const showEditor = mode === "paper" && (!columns || editing);
   const pending = status !== "saved";
 
   useEffect(() => {
@@ -106,23 +100,16 @@ export function ResumeApp({
     if (unopened) return;
     document.cookie = `resume-lang=${resume.lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
   }, [resume.lang, unopened]);
-  useReloadWhenBack(autosave, !canEdit && !inForm);
+  useReloadWhenBack(autosave, !canEdit);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const part = localStorage.getItem("resume-section-" + stored.resume.lang);
-      setFormPart(part ?? "name");
       if (window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px)").matches &&
           sessionStorage.getItem("resume-paper-editor") === "on") setMode("paper");
     });
     return () => cancelAnimationFrame(frame);
   }, [stored.resume.lang]);
 
-  function selectPart(part: string) {
-    setFocus(null);
-    setFormPart(part);
-    localStorage.setItem("resume-section-" + resume.lang, part);
-  }
   const visiblePage = useCallback(() => {
     const boundary = document.querySelector(".workspace-header")?.getBoundingClientRect().bottom ?? 0;
     const sheets = [...(stage.current?.querySelectorAll<HTMLElement>("[data-page]") ?? [])];
@@ -153,44 +140,17 @@ export function ResumeApp({
     window.scrollBy(0, sheet.getBoundingClientRect().top - boundary);
     setCurrentPage(page);
   }
-  function openForm(part = formPart) {
-    inlineEditor.current?.blur();
-    if (!inForm) scrollMark.current = visiblePage() ?? scrollMark.current;
-    sessionStorage.removeItem("resume-paper-editor");
-    setFormatOpen(false);
-    selectPart(part);
-    setMode("form");
-  }
   function preview() {
-    if (mode === "preview") return;
     sessionStorage.removeItem("resume-paper-editor");
     setMode("preview");
     void autosave.save();
-    requestAnimationFrame(() => {
-      const sheets = stage.current?.querySelectorAll<HTMLElement>("[data-page]");
-      if (!sheets?.length) return;
-      const sheet = sheets[Math.min(scrollMark.current.page, sheets.length) - 1];
-      const boundary = document.querySelector(".workspace-header")?.getBoundingClientRect().bottom ?? 0;
-      window.scrollBy(0, sheet.getBoundingClientRect().top + scrollMark.current.offset - boundary);
-    });
   }
   function openPaper() {
     inlineEditor.current?.blur();
     document.getElementById("document-actions")?.hidePopover();
-    sessionStorage.setItem("resume-paper-editor", "on");
+    if (canEdit) sessionStorage.setItem("resume-paper-editor", "on");
+    else setEditing(true);
     setMode("paper");
-  }
-  function openSectionOfBlock(block: string, field?: string) {
-    const section = resume.sections.find(({ id }) => block === id || block.startsWith(id + "/"));
-    openForm(section?.id ?? "name");
-    if (!field) {
-      if (section && block === section.id) field = "ชื่อหัวข้อ";
-      else if (section?.type === "text") field = "เนื้อหา";
-      else if (section?.type === "labels") field = "ทักษะ / รายละเอียด";
-      else if (block === "headline") field = "ตำแหน่งที่สมัคร";
-      else if (block === "contact") field = "ช่องทางติดต่อ";
-    }
-    setFocus({ block, field });
   }
   function editInline(event: MouseEvent<HTMLDivElement>, target: Element) {
     const host = target.closest<HTMLElement>("[data-form-field], [data-inline-block], [data-edit], [data-block]");
@@ -203,12 +163,14 @@ export function ResumeApp({
     // Only actual text fields are editable. Clicking the blank area around a group does nothing.
     if (!label && host.matches("header, .job, .skill, div[data-block]")) return;
     event.preventDefault();
+    if (!host.isConnected) return;
+    const position = focusPaper(host);
     inlineEditor.current = editPaperElement(host, plainText(field.value), label ?? {
       name: "ชื่อและนามสกุล", headline: "ตำแหน่งที่สมัคร",
     }[block] ?? "ข้อความบน A4", (text) => {
       const latest = paperField(autosave.getState().resume, block, label);
       if (latest) autosave.change(latest.write(text));
-    });
+    }, position);
   }
   function updateLayout(layout: DocumentLayout) {
     autosave.change({ ...autosave.getState().resume, layout });
@@ -295,10 +257,9 @@ export function ResumeApp({
 
   const appearance = (
     <>
-      <HeaderButton onClick={() => { preview(); setFormatOpen(true); document.getElementById("document-actions")?.hidePopover(); }}>รูปแบบเอกสาร</HeaderButton>
       <ThemePicker theme={theme} onChoose={chooseTheme} />
       <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-      {columns && canEdit && mode === "paper" && <ViewSwitch editing={editing} onChange={setEditing} />}
+      {columns && mode === "paper" && <ViewSwitch editing={editing} onChange={setEditing} />}
     </>
   );
 
@@ -312,24 +273,21 @@ export function ResumeApp({
             </svg>
             Resume
           </strong>
-          {(canEdit || pending || inForm) && <SaveControls autosave={autosave} />}
+          {(canEdit || pending) && <SaveControls autosave={autosave} />}
           <LanguageNav current={resume.lang} onOpen={saveAndOpen} />
           <button type="button" className="more-action" popoverTarget="document-actions" aria-label="เมนูเพิ่มเติม">•••</button>
           <div id="document-actions" popover="auto" className="document-actions">
-            {(!canEdit || inForm) && appearance}
-            {canEdit && mode !== "paper" && <HeaderButton onClick={openPaper}>แก้บนกระดาษ</HeaderButton>}
+            {(!canEdit || mode === "preview") && appearance}
+            {mode === "preview" && <HeaderButton onClick={openPaper}>{canEdit ? "แก้บนกระดาษ" : "จัดการหัวข้อ"}</HeaderButton>}
+            {mode === "paper" && <HeaderButton onClick={() => {
+              document.getElementById("document-actions")?.hidePopover();
+              preview();
+            }}>แก้บน A4</HeaderButton>}
             <HeaderButton disabled={unopened || !pageCount} onClick={exportPdf}>ส่งออก PDF</HeaderButton>
             <InstallButton />
             <HeaderButton onClick={() => setBackupOpen(true)}>สำรอง</HeaderButton>
             <HeaderButton onClick={lock}>ล็อก</HeaderButton>
           </div>
-        </div>
-        <div className="flow-toolbar">
-          <nav aria-label="มุมมองเรซูเม่">
-            <button type="button" aria-pressed={inForm} onClick={() => openForm()}>แบบฟอร์ม</button>
-            <button type="button" aria-pressed={mode === "preview"} onClick={preview}>แก้บน A4</button>
-          </nav>
-          {mode === "preview" && <button type="button" className="format-shortcut" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>ปรับรูปแบบ</button>}
         </div>
         {themeFailed && (
           <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
@@ -349,15 +307,15 @@ export function ResumeApp({
           </div>
         )}
       </header>
-      <main className="safe-main workspace" data-preview={mode === "preview" || undefined} style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
-        {canEdit && !inForm && (
+      <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
+        {mode === "paper" && (
           <aside className="document-rail no-print" aria-label="เอกสาร">
             <h2>เอกสาร</h2>
 
             <nav className="document-outline" aria-label="ไปที่หัวข้อ">
               {outline.map(({ part, heading, icon }) => (
                 <div className="outline-row" key={part}>
-                <button type="button" aria-current={mode === "paper" && part === activePart ? "location" : undefined} onClick={() => mode === "paper" ? editPart(part) : openForm(part)}>
+                <button type="button" aria-current={mode === "paper" && part === activePart ? "location" : undefined} onClick={() => editPart(part)}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
                     <path d={icon} />
                   </svg>
@@ -371,10 +329,13 @@ export function ResumeApp({
             <div ref={setToolsHost} />
           </aside>
         )}
-        {inForm && (
-          <SectionForm resume={resume} part={formPart} select={selectPart} focus={focus} change={(next) => autosave.change(next)} />
-        )}
-        <div ref={stage} className={`document-stage ${inForm ? "form-preview" : ""}`}
+        <div ref={stage} className="document-stage"
+          onMouseDown={(event) => {
+            const target = event.target as Element;
+            if (inlineEditor.current?.isConnected && target.closest("[data-page]") && !target.closest(".paper-inline-editor")) {
+              event.preventDefault();
+            }
+          }}
           data-inline={mode === "preview" || undefined}
           data-photo={photo ? layout.photoPosition ?? "right" : undefined}
           data-font={layout.font} data-name-size={layout.namePt} data-heading-size={layout.headingPt} data-body-size={layout.bodyPt}
@@ -382,18 +343,14 @@ export function ResumeApp({
           style={{ ...layoutStyle(layout), "--photo": photo ? `url("${photo}")` : undefined } as CSSProperties}
           onClick={(event) => {
             const target = event.target as Element;
-            if (target.closest(".plain-photo")) return openPhoto();
-            if (!window.getSelection()?.isCollapsed) return;
-            if (mode === "preview" && !event.metaKey && !event.ctrlKey) return editInline(event, target);
-            if (target.closest("a")) return;
-            if (mode === "paper" || target.closest(".theme")) return;
-            const block = target.closest<HTMLElement>("[data-page] [data-block]")?.dataset.block;
-            if (block) {
-              const field = target.closest("[data-form-field]")?.getAttribute("data-form-field") ?? undefined;
-              openSectionOfBlock(block, field);
+            if (inlineEditor.current?.isConnected && !target.closest(".paper-inline-editor")) inlineEditor.current.blur();
+            if (target.closest(".plain-photo, .theme .photo")) {
+              if (target.closest(".plain-photo")) openPhoto();
+              return;
             }
+            if (mode === "preview" && !event.metaKey && !event.ctrlKey && window.getSelection()?.isCollapsed) editInline(event, target);
           }}>
-          {canEdit && mode === "paper" && (
+          {mode === "paper" && (
             <ResumeEditor
               key={revision}
               resume={resume}
@@ -406,7 +363,7 @@ export function ResumeApp({
               goTo={goTo}
             />
           )}
-          {(!columns || canEdit) && (
+          {(!columns || mode === "paper") && (
             <Paper
               resume={resume}
               pages={pages}
@@ -424,7 +381,7 @@ export function ResumeApp({
                 resume={themeResume}
                 theme={columns}
                 onPageCount={setThemePages}
-                onPick={mode === "paper" ? editPart : inForm ? openSectionOfBlock : undefined}
+                onPick={mode === "paper" ? editPart : undefined}
                 onPickPhoto={openPhoto}
                 className={showEditor && editorReady ? "beside-editor" : ""}
               />
@@ -432,21 +389,12 @@ export function ResumeApp({
           )}
         </div>
       </main>
-      {!inForm && <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
+      <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
         <span role="status" className="page-count">{pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</span>
         <button type="button" aria-label="ย่อ" disabled={zoom <= 50} onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button>
         <button type="button" title="ปรับให้พอดี" aria-label="ปรับให้พอดี" onClick={() => setZoom(100)}>{zoom}%</button>
         <button type="button" aria-label="ขยาย" disabled={zoom >= 200} onClick={() => setZoom((value) => Math.min(200, value + 10))}>+</button>
-      </div>}
-      {formatOpen && (
-        <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => {
-          setFormatOpen(false);
-          void saveEverything();
-        }}>
-          <ThemePicker theme={theme} onChoose={chooseTheme} />
-          <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-        </DocumentControls>
-      )}
+      </div>
       {backupOpen && (
         <BackupDialog
           saveFirst={saveEverything}

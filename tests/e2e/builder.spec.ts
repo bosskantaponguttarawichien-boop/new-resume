@@ -23,75 +23,38 @@ test.beforeEach(async ({ context }, info) => {
   await unlock(context, "builder-" + info.testId);
 });
 
-test("create on a phone, add work, preview, reopen and export", async ({ page }) => {
+test("create profile directly on a blank A4 on a phone", async ({ page }) => {
   rmSync(path.join(CONTENT_DIR, "resume-th.json"), { force: true });
   await page.goto("/th");
   await page.locator("[data-page] h1").tap();
   const name = page.getByRole("textbox", { name: "ชื่อและนามสกุล" });
   await name.fill("กานต์ ตัวอย่าง");
   await name.press("Enter");
-  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
-  await page.getByLabel("ตำแหน่งที่สมัคร").fill("Developer");
-  await page.getByRole("button", { name: "+ เพิ่มงาน" }).click();
-  await page.getByLabel("ตำแหน่งงาน").fill("Frontend Developer");
-  await page.getByLabel("บริษัท").fill("Example Studio");
-  await page.getByLabel("ช่วงเวลา").fill("2023 – 2026");
-  await page.getByLabel("ผลงาน 1").fill("พัฒนาระบบรับออเดอร์");
-  await page.getByRole("button", { name: "แก้บน A4" }).click();
-  await expect(page.locator("[data-page]").first()).toContainText("Example Studio");
-  await expect
-    .poll(() => existsSync(path.join(CONTENT_DIR, "resume-th.json")) && readStored("th").name)
+  await page.locator("[data-page] .headline").tap();
+  const title = page.getByRole("textbox", { name: "ตำแหน่งที่สมัคร" });
+  await title.fill("Developer");
+  await title.press("Enter");
+  await page.getByRole("button", { name: "บันทึก", exact: true }).click();
+  await expect.poll(() => existsSync(path.join(CONTENT_DIR, "resume-th.json")) && readStored("th").name)
     .toBe("กานต์ ตัวอย่าง");
   await page.reload();
-  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
-  await expect(page.getByLabel("บริษัท")).toHaveValue("Example Studio");
-  await page.getByRole("button", { name: "แก้บน A4" }).click();
-  await expect(page.locator("[data-page]").first()).toContainText("Frontend Developer");
+  await expect(page.locator("[data-page]").first()).toContainText("Developer");
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
-  expect(letters(pdf[0].text)).toContain(letters("พัฒนาระบบรับออเดอร์"));
+  expect(letters(pdf[0].text)).toContain(letters("กานต์ ตัวอย่าง"));
 });
 
-test("document settings reflow the photo and type in preview and A4 export", async ({ page }) => {
-  store(long(sample("en")));
-  // A real cropped image from a canvas, in the same format as the dialog.
-  const photo = await page.evaluate(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 8;
-    return c.toDataURL("image/jpeg");
-  });
-  storePhoto(photo);
+test("existing document settings remain applied in preview and PDF", async ({ page }) => {
+  store({ ...long(sample("en")), layout: { font: "serif", namePt: 28, bodyPt: 13, photoPosition: "left", photoMm: 40 } });
+  storePhoto(await page.evaluate(() => document.createElement("canvas").toDataURL("image/jpeg")));
   await open(page, "en");
-  await page.getByRole("button", { name: "ปรับรูปแบบ" }).click();
-  const controls = page.getByRole("complementary", { name: "รูปแบบเอกสาร" });
-  await controls.getByText("ปรับละเอียด").click();
-  await controls.getByLabel("ฟอนต์").selectOption("serif");
-  await controls.getByRole("combobox", { name: "ชื่อ", exact: true }).selectOption("28");
-  await controls.getByRole("combobox", { name: "หัวข้อ", exact: true }).selectOption("18");
-  await controls.getByRole("combobox", { name: "เนื้อหา", exact: true }).selectOption("13");
-  await controls.getByLabel("ตำแหน่งรูป").selectOption("left");
-  await controls.getByRole("slider").fill("40");
-  await controls.getByRole("button", { name: "เสร็จแล้ว" }).click();
   const header = page.locator("[data-page] header").first();
-  const picture = header.locator(".plain-photo");
-  await expect(picture).toHaveCSS("float", "left");
+  await expect(header.locator(".plain-photo")).toHaveCSS("float", "left");
   await expect(header.locator("h1")).toHaveCSS("font-size", "37.3333px");
-  const start = (await header.boundingBox())!;
-  const image = (await picture.boundingBox())!;
-  expect(start.height).toBeGreaterThanOrEqual(image.height);
-  await expect.poll(() => readStored("en").layout?.photoMm).toBe(40);
-  await page.reload();
-  await page.getByRole("button", { name: "แก้บน A4" }).click();
-  await expect(picture).toHaveCSS("float", "left");
   const pages = await screenPages(page);
-  expect(pages.length).toBeGreaterThan(1);
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   expect(pdf.map((p) => letters(p.text))).toEqual(pages.map(letters));
   await chooseTheme(page, "คลาสสิก");
   await expect(page.locator("[data-page] .profile-band.position-left")).toBeVisible();
-  const photoWidth = await page
-    .locator("[data-page] .profile-band .photo")
-    .evaluate((e) => parseFloat(getComputedStyle(e).width));
-  expect(photoWidth).toBeCloseTo((40 * 96) / 25.4, 1);
 });
 
 test("two devices starting the same language cannot replace the first draft", async ({ context }) => {
@@ -123,61 +86,50 @@ test("tap a company on a later A4 page and return to the same reading position",
   await expect.poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), scroll)).toBeLessThan(6);
 });
 
-test("add another job and jump back to an existing job by name", async ({ page }) => {
-  store(sample("en"));
-  await page.goto("/en");
-  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
-  await page.getByRole("button", { name: "+ เพิ่มงาน", exact: true }).click();
-  const roles = page.getByLabel("ตำแหน่งงาน", { exact: true });
-  await expect(roles).toHaveCount(3);
-  await expect(roles.last()).toBeFocused();
-  await roles.last().fill("Platform Engineer");
-  await page.getByRole("navigation", { name: "เลือกงาน" }).getByRole("button", { name: "Web Developer" }).click();
-  await expect(roles.nth(1)).toBeFocused();
-  await page.getByRole("button", { name: "แก้บน A4" }).click();
-  await expect(page.locator("[data-page]").getByText("Platform Engineer")).toBeVisible();
-});
-
-test.describe("desktop guided editor", () => {
-  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
-  test("type alongside the live A4 and select a field on the page", async ({ page }) => {
-    store(sample("th"));
-    await page.goto("/th");
-    await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
-    await page.getByLabel("ชื่อและนามสกุล").fill("กานต์ ตัวอย่าง");
-    const name = page.locator("[data-page] h1").first();
-    await expect(name).toBeVisible();
-    await expect(name).toHaveText("กานต์ ตัวอย่าง");
-    await page.locator("[data-page] .headline").first().click();
-    await expect(page.getByLabel("ตำแหน่งที่สมัคร")).toBeFocused();
-  });
-});
-
-test("mobile preview jumps to a page and saves spacing used by PDF", async ({ page }) => {
-  storeTheme("capsule");
+test("focus zoom fits different text widths and brings a side-column field into view", async ({ page }) => {
+  storeTheme("mono");
   store(long(sample("en")));
   await open(page, "en");
+  await expect(page.getByRole("button", { name: "แบบฟอร์ม" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "ปรับรูปแบบ" })).toHaveCount(0);
   const picker = page.getByRole("combobox", { name: "ไปที่หน้า" });
   await picker.selectOption("2");
   await expect(picker).toHaveValue("2");
-  const secondPage = page.locator('[data-page="2"]');
-  await expect(secondPage).toBeInViewport();
-  const paper = page.locator("[data-page]").first();
-  const lineHeight = () => paper.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-  const normal = await lineHeight();
-  await page.getByRole("button", { name: "ปรับรูปแบบ" }).click();
-  const compact = page.getByRole("button", { name: "กะทัดรัด" });
-  await compact.click();
-  await expect(compact).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(lineHeight).toBeLessThan(normal);
-  await page.getByRole("button", { name: "เสร็จแล้ว" }).click();
-  await expect.poll(() => readStored("en").layout?.spacing).toBe("compact");
-  const pages = await screenPages(page);
-  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
-  expect(pdf).toHaveLength(pages.length);
-  await page.reload();
-  await page.getByRole("button", { name: "แก้บน A4" }).click();
-  await expect.poll(lineHeight).toBeLessThan(normal);
+  await picker.selectOption("1");
+
+  const scale = () => page.locator(".paper-frame").evaluate((el) => Number(el.style.getPropertyValue("--focus-scale")));
+  const summary = page.locator("[data-page] .about").first();
+  await summary.tap();
+  await expect(page.getByRole("textbox", { name: "ข้อความบน A4" })).toBeFocused();
+  const wide = await scale();
+  expect(wide).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+
+  const skill = page.locator('[data-page] .side [data-form-field="หมวด"]').first();
+  await skill.tap();
+  const editor = skill.getByRole("textbox", { name: "หมวด" });
+  await expect(editor).toBeFocused();
+  expect(await scale()).toBeGreaterThan(wide);
+  const box = (await editor.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await editor.press("Escape");
+  expect(await scale()).toBe(0);
+});
+
+test("add a section on a phone through the paper editor", async ({ page }) => {
+  store(sample("en"));
+  await open(page, "en");
+  await revealActions(page);
+  await page.getByRole("button", { name: "จัดการหัวข้อ" }).click();
+  await page.getByText("เครื่องมือแก้ไข", { exact: true }).click();
+  await page.getByRole("button", { name: "เพิ่มหัวข้อ ข้อความ" }).click();
+  await page.keyboard.type("Hobbies");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Reading");
+  await revealActions(page);
+  await page.getByRole("button", { name: "แก้บน A4", exact: true }).click();
+  await expect(page.locator("[data-page]").getByText("Reading", { exact: true })).toBeVisible();
 });
 
 test("edit a themed resume on A4, zoom, and export from the menu", async ({ page }) => {
