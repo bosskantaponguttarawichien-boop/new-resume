@@ -1,28 +1,4 @@
-import { fromRuns, toRuns, type Lang, type RichText, type Section, type SectionType } from "./resume";
-
-export const sectionNames = {
-  th: { text: "แนะนำตัว", experience: "ประสบการณ์ทำงาน", education: "การศึกษา", labels: "ทักษะ" },
-  en: { text: "Profile", experience: "Experience", education: "Education", labels: "Skills" },
-};
-
-export function newSection(type: SectionType, lang: Lang): Section {
-  const base = {
-    id: crypto.randomUUID(),
-    heading: sectionNames[lang][type],
-    hidden: false,
-    startOnNewPage: false,
-  };
-  switch (type) {
-    case "text":
-      return { ...base, type, text: "" };
-    case "experience":
-      return { ...base, type, jobs: [] };
-    case "education":
-      return { ...base, type, items: [] };
-    case "labels":
-      return { ...base, type, items: [] };
-  }
-}
+import { fromRuns, toRuns, type RichText } from "./resume";
 
 export const plainText = (value: RichText) =>
   toRuns(value)
@@ -53,19 +29,4 @@ export function replaceText(value: RichText, next: string): RichText {
     ...(inserted ? [{ text: inserted }] : []),
     ...slice(old.length - right, old.length),
   ]);
-}
-
-export const addLabels = { experience: "+ เพิ่มงาน", education: "+ เพิ่มการศึกษา", labels: "+ เพิ่มทักษะ" };
-
-export function appendItem(section: Section): Section {
-  switch (section.type) {
-    case "experience":
-      return { ...section, jobs: [...section.jobs, { id: crypto.randomUUID(), role: "", company: "", details: ["", ""], projects: [] }] };
-    case "education":
-      return { ...section, items: [...section.items, { title: "", details: [""] }] };
-    case "labels":
-      return { ...section, items: [...section.items, { label: "", value: "" }] };
-    case "text":
-      return section;
-  }
 }
