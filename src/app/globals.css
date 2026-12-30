@@ -488,7 +488,7 @@ body {
   .section-row small { display: inline-block; margin-inline-start: .5rem; color: #526176; }
   .form-sections { padding-block: .85rem; border-block: 1px solid var(--rule); }
   .form-sections button { background: transparent; text-align: start; }
-  .form-sections [aria-current="true"], .section-row button:last-child { background: var(--selected); }
+  .form-sections [aria-current="true"], .section-row > button:nth-child(2) { background: var(--selected); }
   .section-row > span { padding-inline: .8rem; }
   .job-list { display: flex; flex-wrap: wrap; gap: .35rem; }
   .section-form { align-content: start; }
@@ -501,6 +501,6 @@ body {
   @media (max-width: 899px), (pointer: coarse) {
     .layout-sheet { top: auto; }
     .export-action[data-form] { display: none; }
-    .section-form :is(input,textarea,button) { scroll-margin-top: calc(var(--bar-height) + 3.6rem + env(safe-area-inset-top)); }
+    .section-form :is(h2,input,textarea,button) { scroll-margin-top: calc(var(--bar-height) + 3.6rem + env(safe-area-inset-top)); }
   }
 }

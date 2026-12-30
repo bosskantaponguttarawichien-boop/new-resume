@@ -249,13 +249,21 @@ export function SectionForm({
     });
     return () => cancelAnimationFrame(frame);
   }, [focus]);
+  function openSection(id: string) {
+    select(id);
+    requestAnimationFrame(() => {
+      const heading = root.current?.querySelector<HTMLElement>(".active-fields h2");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "nearest" });
+    });
+  }
   const navigation = (
     <nav className="form-sections" aria-label="หัวข้อเรซูเม่">
-      <button type="button" aria-current={!section ? "true" : undefined} onClick={() => select("name")}>โปรไฟล์</button>
+      <button type="button" aria-current={!section ? "true" : undefined} onClick={() => openSection("name")}>โปรไฟล์</button>
       {resume.sections.map((s) => {
         const count = s.type === "experience" ? s.jobs.length : s.type === "text" ? null : s.items.length;
         return <div className="section-row" key={s.id}>
-          <button type="button" aria-current={s.id === part ? "true" : undefined} onClick={() => select(s.id)}>
+          <button type="button" aria-current={s.id === part ? "true" : undefined} onClick={() => openSection(s.id)}>
             {s.heading || "(ไม่มีหัวข้อ)"}{s.hidden && " · ซ่อน"}{count !== null && <small>{count} {s.type === "experience" ? "งาน" : "รายการ"}</small>}
           </button>
           {s.type !== "text" && <button type="button" onClick={() => add(s)}>{addLabels[s.type]}</button>}
@@ -271,7 +279,7 @@ export function SectionForm({
     <section ref={root} className="section-form no-print" aria-label="กรอกข้อมูลเรซูเม่">
       {section && navigation}
       <div className="active-fields">
-        <h2>{section ? section.heading || "หัวข้อ" : "โปรไฟล์"}</h2>
+        <h2 tabIndex={-1}>{section ? section.heading || "หัวข้อ" : "โปรไฟล์"}</h2>
         {section ? (
           <>
             <Field
