@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { layoutSchema } from "./resume";
 
 export const THEMES = {
   plain: "เรียบ",
@@ -16,7 +17,7 @@ export type ColumnTheme = Exclude<ThemeName, "plain">;
 export const THEME_NAMES = Object.keys(THEMES) as ThemeName[];
 
 /** Shared by both languages. */
-export const settingsSchema = z.object({ theme: z.enum(THEME_NAMES) });
+export const settingsSchema = z.object({ theme: z.enum(THEME_NAMES), layout: layoutSchema.optional() });
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = { theme: "plain" };

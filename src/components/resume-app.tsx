@@ -15,7 +15,7 @@ import { LANGS, type DocumentLayout, type StoredResume } from "@/lib/resume";
 import type { Settings } from "@/lib/themes";
 import { useAutosave, useAutosaveState, useReloadWhenBack } from "@/lib/use-autosave";
 import { supportsDesktopEditor, useCanEdit } from "@/lib/use-can-edit";
-import { useTheme } from "@/lib/use-theme";
+import { useResumeSettings } from "@/lib/use-resume-settings";
 import { PhotoLayout } from "./document-layout";
 import { BackupDialog } from "./backup-dialog";
 import { HeaderButton } from "./header-parts";
@@ -23,6 +23,8 @@ import { PhotoDialog } from "./photo-dialog";
 import { ResumeCanvas } from "./resume-canvas";
 import { DocumentOutline, DocumentZoom, ResumeHeader, ResumeTools } from "./resume-workspace-controls";
 import { usePageNavigation } from "./use-page-navigation";
+
+const DEFAULT_LAYOUT: DocumentLayout = {};
 
 export function ResumeApp({
   stored,
@@ -41,16 +43,18 @@ export function ResumeApp({
   const header = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const inlineEditorRef = useRef<HTMLElement | null>(null);
-  const layout = resume.layout ?? {};
   const unopened = resume.sections.length === 0 && !resume.name && !resume.title && !resume.contact.length;
   const [plainPageCount, setPlainPageCount] = useState(0);
   const {
-    theme,
-    choose,
-    failed: themeFailed,
-    save: saveTheme,
-    isPending: isThemePending,
-  } = useTheme(settings);
+    settings: appearance,
+    update: updateSettings,
+    failed: settingsFailed,
+    save: saveSettings,
+    isPending: isSettingsPending,
+  } = useResumeSettings(settings);
+  const { theme } = appearance;
+  // Older resumes have a per-language layout until a shared style is saved.
+  const layout = appearance.layout ?? resume.layout ?? DEFAULT_LAYOUT;
   const [themePages, setThemePages] = useState(0);
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
   const [photo, setPhoto] = useState(storedPhoto);
@@ -90,6 +94,7 @@ export function ResumeApp({
     setStructureEditing(false);
     setMode("preview");
     void autosave.save();
+    void saveSettings();
   }
   function openPaper() {
     setPhotoLayoutOpen(false);
@@ -98,23 +103,23 @@ export function ResumeApp({
     setMode("paper");
   }
   function updateLayout(layout: DocumentLayout) {
-    autosave.change({ ...autosave.getState().resume, layout });
+    updateSettings({ layout });
   }
 
   /** Saves first, so the page that opens next does not start from an older version. */
   async function saveAndOpen(event: MouseEvent<HTMLAnchorElement>) {
     inlineEditorRef.current?.blur();
-    if (!(autosave.getState().status !== "saved" || isThemePending()) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!(autosave.getState().status !== "saved" || isSettingsPending()) || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const { href } = event.currentTarget;
-    await Promise.all([autosave.save(), saveTheme()]);
-    window.location.assign(href);
+    await Promise.all([autosave.save(), saveSettings()]);
+    if (!isSettingsPending()) window.location.assign(href);
   }
 
   function chooseTheme(next: typeof theme) {
     inlineEditorRef.current?.blur();
     setStructureEditing(false);
-    choose(next);
+    updateSettings({ theme: next });
   }
 
   const editPart = useCallback((part: string) => {
@@ -142,9 +147,9 @@ export function ResumeApp({
 
   async function saveEverything() {
     inlineEditorRef.current?.blur();
-    await Promise.all([saveTheme(), autosave.save()]);
+    await Promise.all([saveSettings(), autosave.save()]);
     // The other language can have a change that never reached the server.
-    return !isThemePending() && !hasDrafts(window.localStorage);
+    return !isSettingsPending() && !hasDrafts(window.localStorage);
   }
 
   function clearSectionHistory() {
@@ -160,9 +165,9 @@ export function ResumeApp({
 
   async function lock() {
     inlineEditorRef.current?.blur();
-    await saveTheme();
+    await saveSettings();
     await autosave.save();
-    const unsaved = hasDrafts(window.localStorage);
+    const unsaved = isSettingsPending() || hasDrafts(window.localStorage);
     if (unsaved && !window.confirm("มีส่วนที่ยังบันทึกไม่ได้ ถ้าล็อกตอนนี้ ส่วนนั้นจะหายไป ล็อกเลยไหม")) {
       return;
     }
@@ -190,7 +195,7 @@ export function ResumeApp({
         lang={resume.lang}
         showSaveControls={canEdit || pending}
         exportDisabled={unopened || !pageCount}
-        themeFailed={themeFailed}
+        settingsFailed={settingsFailed}
         pageCount={pageCount}
         navigation={showEditor ? null : navigation}
         saveAndOpen={saveAndOpen}
@@ -207,13 +212,14 @@ export function ResumeApp({
         chooseTheme={chooseTheme}
         openPhoto={openPhoto}
         toggleEditor={toolsOpen ? preview : openPaper}
-        onSpacing={(spacing) => updateLayout({ ...autosave.getState().resume.layout, spacing })}
+        onSpacing={(spacing) => updateLayout({ ...layout, spacing })}
       />
       <main className="safe-main workspace" data-preview={!showEditor || undefined}
         data-paper-editor={toolsOpen || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
         {toolsOpen && <DocumentOutline sections={resume.sections} activePart={activePart} editPart={editPart} />}
         <ResumeCanvas
           resume={resume}
+          layout={layout}
           autosave={autosave}
           revision={revision}
           columns={columns}
@@ -249,7 +255,7 @@ export function ResumeApp({
           <PhotoLayout layout={layout} change={updateLayout} theme={theme} />
           <HeaderButton onClick={() => {
             setPhotoLayoutOpen(false);
-            void autosave.save();
+            void saveSettings();
           }}>เสร็จแล้ว</HeaderButton>
         </section>
       )}

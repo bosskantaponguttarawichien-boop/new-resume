@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useDeferredValue, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { useCallback, useDeferredValue, useMemo, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import type { Autosave } from "@/lib/autosave";
 import { plainText } from "@/lib/builder";
 import { paperField } from "@/lib/paper-text";
 import type { Photo } from "@/lib/photo";
-import type { Resume } from "@/lib/resume";
+import type { DocumentLayout, Resume } from "@/lib/resume";
 import type { ColumnTheme } from "@/lib/themes";
 import { layoutStyle } from "./document-layout";
 import { Paper } from "./paper";
@@ -19,10 +19,11 @@ const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.Resum
 });
 
 export function ResumeCanvas({
-  resume, autosave, revision, columns, toolsOpen, editing, inlineEnabled, photo, stage, inlineEditorRef,
+  resume, layout, autosave, revision, columns, toolsOpen, editing, inlineEnabled, photo, stage, inlineEditorRef,
   toolsHost, goTo, onActivePart, onPlainPageCount, onThemePageCount, onPhoto, onEditStructure, onShowTheme,
 }: {
   resume: Resume;
+  layout: DocumentLayout;
   autosave: Autosave;
   revision: number;
   columns: ColumnTheme | null;
@@ -44,8 +45,8 @@ export function ResumeCanvas({
   const [editorReady, setEditorReady] = useState(false);
   const [pages, setPages] = useState<number[][]>([]);
   // Typing stays quick while the themed preview catches up.
-  const themeResume = useDeferredValue(resume);
-  const layout = resume.layout ?? {};
+  const themedDocument = useMemo(() => ({ ...resume, layout }), [resume, layout]);
+  const themeResume = useDeferredValue(themedDocument);
   const photoStyle = photo ? { "--photo": `url("${photo}")` } : undefined;
   const onPaginated = useCallback((next: number[][]) => {
     setPages(next);

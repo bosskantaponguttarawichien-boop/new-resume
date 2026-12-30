@@ -17,7 +17,7 @@ const outlineIcons = {
 };
 
 export function ResumeHeader({
-  headerRef, autosave, lang, showSaveControls, exportDisabled, themeFailed,
+  headerRef, autosave, lang, showSaveControls, exportDisabled, settingsFailed,
   pageCount, navigation, saveAndOpen, exportPdf, openBackup, lock,
 }: {
   headerRef: RefObject<HTMLElement | null>;
@@ -25,7 +25,7 @@ export function ResumeHeader({
   lang: Lang;
   showSaveControls: boolean;
   exportDisabled: boolean;
-  themeFailed: boolean;
+  settingsFailed: boolean;
   pageCount: number;
   navigation: { currentPage: number; jumpToPage: (page: number) => void } | null;
   saveAndOpen: (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -52,9 +52,9 @@ export function ResumeHeader({
           <HeaderButton onClick={lock}>ล็อก</HeaderButton>
         </div>
       </div>
-      {themeFailed && (
+      {settingsFailed && (
         <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
-          ยังบันทึกธีมไม่ได้ เปิดครั้งหน้าอาจกลับเป็นธีมเดิม
+          ยังบันทึกรูปแบบไม่ได้ กรุณาลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ต
         </p>
       )}
       <ConflictNotice autosave={autosave} />
