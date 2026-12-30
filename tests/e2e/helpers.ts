@@ -74,12 +74,10 @@ export async function unlock(context: BrowserContext, client: string) {
 export async function open(page: Page, lang: Lang) {
   await page.goto(`/${lang}`);
   if (await page.evaluate(() => matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)").matches)) {
-    if (!(await page.locator(".document-rail").isVisible())) {
+    if (!(await page.evaluate(() => sessionStorage.getItem("resume-paper-editor") === "on"))) {
       await revealActions(page);
       await page.getByRole("button", { name: "แก้บนกระดาษ" }).click();
     }
-  } else {
-    await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
   }
   await expect(page.getByRole("status")).toHaveText(/^\d+ หน้า$/);
 }

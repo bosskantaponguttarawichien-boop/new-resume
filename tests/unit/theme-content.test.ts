@@ -12,8 +12,8 @@ describe("theme content", () => {
   it("keeps links in the contact line", () => {
     const link = { text: "GitHub", href: "https://github.com/me" };
     expect(splitContact([{ text: "Bangkok | " }, link])).toEqual([
-      { kind: "place", text: [{ text: "Bangkok" }] },
-      { kind: "web", text: [link] },
+      { kind: "place", index: 0, text: [{ text: "Bangkok" }] },
+      { kind: "web", index: 1, text: [link] },
     ]);
   });
 

@@ -130,7 +130,7 @@ test.describe("on a phone", () => {
       await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       expect((await edges("header.safe-header")).top).toBe(0);
-      const button = (await page.getByRole("button", { name: "ส่งออก PDF" }).boundingBox())!;
+      const button = (await page.getByRole("button", { name: "ขยาย" }).boundingBox())!;
       expect(740 - button.y - button.height).toBeGreaterThanOrEqual(bars.bottom);
       expect((await edges(".page-stack")).bottom).toBeGreaterThanOrEqual(740 - button.y);
       expect((await edges(".page-stack")).bottom).toBeGreaterThanOrEqual(bars.bottom);

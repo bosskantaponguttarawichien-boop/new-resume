@@ -44,12 +44,12 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
     case "section":
       return (
         <h2 {...props} className={top}>
-          <span>{block.text}</span>
+          <span data-form-field="ชื่อหัวข้อ">{block.text}</span>
         </h2>
       );
     case "text":
       return (
-        <p {...props}>
+        <p {...props} data-form-field="เนื้อหา">
           <Rich text={block.text} />
         </p>
       );
@@ -72,8 +72,8 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
     case "bullet":
       return (
         <li {...props} data-form-field={block.label === undefined ? `รายละเอียดโปรเจกต์ ${Number(block.id.split("/").at(-1)) + 1}` : "ทักษะ / รายละเอียด"}>
-          {block.label && <strong data-form-field="หมวด">{block.label}: </strong>}
-          <Rich text={block.text} />
+          {block.label && <strong><span data-form-field="หมวด">{block.label}</span>: </strong>}
+          <span data-form-field={block.label === undefined ? `รายละเอียดโปรเจกต์ ${Number(block.id.split("/").at(-1)) + 1}` : "ทักษะ / รายละเอียด"}><Rich text={block.text} /></span>
         </li>
       );
     case "education":

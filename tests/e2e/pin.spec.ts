@@ -56,10 +56,10 @@ test("unlocks with the PIN, stays unlocked, and locks again", async ({ page }) =
   await expect(page.locator("[data-filled]")).toHaveAttribute("data-filled", "0");
   await tap(page, TEST_PIN);
   await page.getByRole("button", { name: "เปิด" }).click();
-  await expect(page.getByLabel("ชื่อและนามสกุล")).toBeVisible();
+  await expect(page.locator("[data-page] h1").first()).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("ชื่อและนามสกุล")).toBeVisible();
+  await expect(page.locator("[data-page] h1").first()).toBeVisible();
   const cookie = (await page.context().cookies()).find((c) => c.name === "session");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
 
@@ -79,7 +79,7 @@ test("opens by itself after the last digit, once the device knows the length", a
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
   await tap(page, TEST_PIN);
-  await expect(page.getByLabel("ชื่อและนามสกุล")).toBeVisible();
+  await expect(page.locator("[data-page] h1").first()).toBeVisible();
   await revealActions(page);
   await page.getByRole("button", { name: "ล็อก", exact: true }).click();
 
@@ -90,7 +90,7 @@ test("opens by itself after the last digit, once the device knows the length", a
   await page.waitForTimeout(300);
   await expect(page.getByLabel("ใส่ PIN")).toBeVisible();
   await page.getByRole("button", { name: "เปิด" }).click();
-  await expect(page.getByLabel("ชื่อและนามสกุล")).toBeVisible();
+  await expect(page.locator("[data-page] h1").first()).toBeVisible();
 });
 
 test("stops even the right PIN after five wrong ones", async ({ context }) => {

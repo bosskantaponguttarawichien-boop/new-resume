@@ -2,7 +2,7 @@ import { toBlocks, type Block } from "./blocks";
 import { isBlank, toRuns, type Resume, type RichText, type Run } from "./resume";
 
 export type ContactKind = "place" | "phone" | "email" | "web";
-export type Contact = { kind: ContactKind; text: RichText };
+export type Contact = { kind: ContactKind; text: RichText; index: number };
 
 const plain = (text: RichText) => toRuns(text).map((run) => run.text).join("");
 
@@ -24,7 +24,7 @@ export function splitContact(contact: RichText): Contact[] {
   }
   return parts
     .filter((runs) => !isBlank(runs))
-    .map((text) => ({ kind: contactKind(plain(text).trim()), text }));
+    .map((text, index) => ({ kind: contactKind(plain(text).trim()), text, index }));
 }
 
 /** "React, Swift (UIKit, SwiftUI)" becomes two items. Null when it is not a list. */
