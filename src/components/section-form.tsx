@@ -1,6 +1,7 @@
 "use client";
 
-import { newSection, plainText, replaceText, sectionNames } from "@/lib/builder";
+import { useEffect, useRef } from "react";
+import { addLabels, appendItem, newSection, plainText, replaceText, sectionNames } from "@/lib/builder";
 import type { Resume, RichText, Section, SectionType } from "@/lib/resume";
 
 function Field({
@@ -101,7 +102,7 @@ function SectionFields({ section, change }: { section: Section; change: (section
             const update = (patch: Partial<typeof job>) =>
               change({ ...section, jobs: at(section.jobs, i, { ...job, ...patch }) });
             return (
-              <fieldset key={job.id}>
+              <fieldset key={job.id} data-form-block={section.id + "/" + job.id}>
                 <legend>งานที่ {i + 1}</legend>
                 <Field label="ตำแหน่งงาน" value={job.role} change={(role) => update({ role })} />
                 <Field label="บริษัท" value={job.company} change={(company) => update({ company })} />
@@ -123,7 +124,7 @@ function SectionFields({ section, change }: { section: Section; change: (section
                   const set = (patch: Partial<typeof project>) =>
                     update({ projects: at(job.projects, j, { ...project, ...patch }) });
                   return (
-                    <fieldset key={project.id}>
+                    <fieldset key={project.id} data-form-block={[section.id, job.id, project.id].join("/")}>
                       <legend>โปรเจกต์ {j + 1}</legend>
                       <Field label="ชื่อโปรเจกต์" value={project.name} change={(name) => set({ name })} />
                       <Lines
@@ -147,20 +148,6 @@ function SectionFields({ section, change }: { section: Section; change: (section
               </fieldset>
             );
           })}
-          <button
-            type="button"
-            onClick={() =>
-              change({
-                ...section,
-                jobs: [
-                  ...section.jobs,
-                  { id: crypto.randomUUID(), role: "", company: "", details: ["", ""], projects: [] },
-                ],
-              })
-            }
-          >
-            + เพิ่มประสบการณ์
-          </button>
         </>
       );
     case "education":
@@ -170,7 +157,7 @@ function SectionFields({ section, change }: { section: Section; change: (section
             const update = (patch: Partial<typeof item>) =>
               change({ ...section, items: at(section.items, i, { ...item, ...patch }) });
             return (
-              <fieldset key={i}>
+              <fieldset key={i} data-form-block={section.id + "/" + i}>
                 <legend>การศึกษา {i + 1}</legend>
                 <Field label="วุฒิ / สาขา" value={item.title} change={(title) => update({ title })} />
                 <Lines
@@ -182,12 +169,6 @@ function SectionFields({ section, change }: { section: Section; change: (section
               </fieldset>
             );
           })}
-          <button
-            type="button"
-            onClick={() => change({ ...section, items: [...section.items, { title: "", details: [""] }] })}
-          >
-            + เพิ่มการศึกษา
-          </button>
         </>
       );
     case "labels":
@@ -197,7 +178,7 @@ function SectionFields({ section, change }: { section: Section; change: (section
             const update = (patch: Partial<typeof item>) =>
               change({ ...section, items: at(section.items, i, { ...item, ...patch }) });
             return (
-              <fieldset key={i}>
+              <fieldset key={i} data-form-block={section.id + "/" + i}>
                 <legend>รายการ {i + 1}</legend>
                 <Field label="หมวด" value={item.label} change={(label) => update({ label })} />
                 <RichField
@@ -208,12 +189,6 @@ function SectionFields({ section, change }: { section: Section; change: (section
               </fieldset>
             );
           })}
-          <button
-            type="button"
-            onClick={() => change({ ...section, items: [...section.items, { label: "", value: "" }] })}
-          >
-            + เพิ่มรายการ
-          </button>
         </>
       );
   }
@@ -224,67 +199,121 @@ export function SectionForm({
   part,
   select,
   change,
-  preview,
+  focus,
 }: {
   resume: Resume;
   part: string;
   select: (id: string) => void;
   change: (resume: Resume) => void;
-  preview: () => void;
+  focus: { block: string; field?: string } | null;
 }) {
-  const section = resume.sections.find((s) => s.id === part);
-  const update = (next: Section) =>
-    change({ ...resume, sections: resume.sections.map((s) => (s.id === next.id ? next : s)) });
+  const root = useRef<HTMLElement>(null);
+  const section = resume.sections.find((section) => section.id === part);
+  const update = (next: Section) => change({
+    ...resume, sections: resume.sections.some((s) => s.id === next.id)
+      ? resume.sections.map((s) => s.id === next.id ? next : s)
+      : [...resume.sections, next],
+  });
+  const types = Object.keys(sectionNames.th) as SectionType[];
+  const missing = types.filter((type) => !resume.sections.some((s) => s.type === type));
+  function create(type: SectionType, withItem = false) {
+    const section = newSection(type, resume.lang);
+    update(withItem ? appendItem(section) : section);
+    select(section.id);
+    if (withItem && type !== "text") focusLast(section.id);
+    else requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(type === "text" ? ".active-fields textarea" : ".active-fields input")?.focus());
+  }
+  function focusLast(id: string) {
+    requestAnimationFrame(() => {
+      const rows = root.current?.querySelectorAll<HTMLElement>(`.active-fields > fieldset[data-form-block^="${CSS.escape(id + "/")}"]`);
+      rows?.[rows.length - 1]?.querySelector("input")?.focus();
+    });
+  }
+  function add(section: Section) {
+    update(appendItem(section));
+    select(section.id);
+    focusLast(section.id);
+  }
+  useEffect(() => {
+    if (!focus) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = root.current;
+      if (!panel) return;
+      const containers = [...panel.querySelectorAll<HTMLElement>("[data-form-block]")];
+      const group = containers.filter((el) => focus.block === el.dataset.formBlock || focus.block.startsWith(el.dataset.formBlock + "/")).at(-1);
+      const field = focus.field && [...(group ?? panel).querySelectorAll<HTMLLabelElement>("label")].find((label) =>
+        label.querySelector("span")?.textContent === focus.field)?.control;
+      const input = field || group?.querySelector<HTMLElement>("input,textarea") || panel.querySelector<HTMLElement>(".active-fields input,.active-fields textarea");
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focus]);
+  function openSection(id: string) {
+    select(id);
+    requestAnimationFrame(() => {
+      const heading = root.current?.querySelector<HTMLElement>(".active-fields h2");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  const navigation = (
+    <nav className="form-sections" aria-label="หัวข้อเรซูเม่">
+      <button type="button" aria-current={!section ? "true" : undefined} onClick={() => openSection("name")}>โปรไฟล์</button>
+      {resume.sections.map((s) => {
+        const count = s.type === "experience" ? s.jobs.length : s.type === "text" ? null : s.items.length;
+        return <div className="section-row" key={s.id}>
+          <button type="button" aria-current={s.id === part ? "true" : undefined} onClick={() => openSection(s.id)}>
+            {s.heading || "(ไม่มีหัวข้อ)"}{s.hidden && " · ซ่อน"}{count !== null && <small>{count} {s.type === "experience" ? "งาน" : "รายการ"}</small>}
+          </button>
+          {s.type !== "text" && <button type="button" onClick={() => add(s)}>{addLabels[s.type]}</button>}
+        </div>;
+      })}
+      {missing.map((type) => <div key={type} className="section-row">
+        <span>{sectionNames[resume.lang][type]}</span>
+        <button type="button" onClick={() => create(type, true)}>{type === "text" ? "+ เขียนแนะนำตัว" : addLabels[type]}</button>
+      </div>)}
+    </nav>
+  );
   return (
-    <section className="section-form no-print" aria-label="กรอกข้อมูลเรซูเม่">
-      <div className="form-top">
-        <h2>กรอกข้อมูล</h2>
-        <button type="button" onClick={preview}>
-          ดูตัวอย่าง A4
-        </button>
+    <section ref={root} className="section-form no-print" aria-label="กรอกข้อมูลเรซูเม่">
+      {section && navigation}
+      <div className="active-fields">
+        <h2 tabIndex={-1}>{section ? section.heading || "หัวข้อ" : "โปรไฟล์"}</h2>
+        {section ? (
+          <>
+            <Field
+              label="ชื่อหัวข้อ"
+              value={section.heading}
+              change={(heading) => update({ ...section, heading })}
+            />
+            {section.type === "experience" && section.jobs.length > 1 && <nav className="job-list" aria-label="เลือกงาน">
+              {section.jobs.map((job, i) => <button type="button" key={job.id} onClick={() => {
+                const group = root.current?.querySelector<HTMLElement>(`[data-form-block="${CSS.escape(section.id + "/" + job.id)}"]`);
+                group?.querySelector("input")?.focus();
+              }}>{job.role || job.company || `งานที่ ${i + 1}`}</button>)}
+            </nav>}
+            <SectionFields section={section} change={update} />
+          </>
+        ) : (
+          <>
+            <Field label="ชื่อและนามสกุล" value={resume.name} change={(name) => change({ ...resume, name })} />
+            <Field label="ตำแหน่งที่สมัคร" value={resume.title} change={(title) => change({ ...resume, title })} />
+            <RichField
+              label="ช่องทางติดต่อ"
+              value={resume.contact}
+              hint="อีเมล | เบอร์โทร | เว็บไซต์"
+              change={(contact) => change({ ...resume, contact })}
+            />
+          </>
+        )}
       </div>
-      <label className="builder-field">
-        เลือกหัวข้อ
-        <select value={section?.id ?? "name"} onChange={(e) => select(e.target.value)}>
-          <option value="name">โปรไฟล์</option>
-          {resume.sections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.heading || "(ไม่มีหัวข้อ)"}
-              {s.hidden ? " · ซ่อน" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      {section ? (
-        <>
-          <Field
-            label="ชื่อหัวข้อ"
-            value={section.heading}
-            change={(heading) => update({ ...section, heading })}
-          />
-          <SectionFields section={section} change={update} />
-        </>
-      ) : (
-        <>
-          <Field label="ชื่อและนามสกุล" value={resume.name} change={(name) => change({ ...resume, name })} />
-          <Field label="ตำแหน่งที่สมัคร" value={resume.title} change={(title) => change({ ...resume, title })} />
-          <RichField
-            label="ช่องทางติดต่อ"
-            value={resume.contact}
-            hint="อีเมล | เบอร์โทร | เว็บไซต์"
-            change={(contact) => change({ ...resume, contact })}
-          />
-        </>
-      )}
+      {!section && navigation}
       <label className="builder-field">
         เพิ่มหัวข้อใหม่
         <select
           value=""
-          onChange={(e) => {
-            const added = newSection(e.target.value as SectionType, resume.lang);
-            change({ ...resume, sections: [...resume.sections, added] });
-            select(added.id);
-          }}
+          onChange={(e) => create(e.target.value as SectionType)}
         >
           <option value="" disabled>
             เลือกประเภทหัวข้อ

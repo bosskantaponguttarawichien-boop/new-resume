@@ -429,17 +429,15 @@ body {
 }
 
 @media screen {
-  .draft-start, .section-form, .layout-sheet {
+  .section-form, .layout-sheet {
     color: #202936;
     background: white;
     border: 1px solid var(--rule);
     padding: clamp(1rem, 3vw, 1.75rem);
     border-radius: 1.25rem;
   }
-  .draft-start { width: min(28rem, calc(100% - 2rem)); margin: 8vh auto; display: grid; gap: 1.25rem; }
-  .draft-start .lang-nav { margin: 0; }
-  .draft-start h1, .form-top h2 { font-size: 1.2rem; font-weight: 700; }
-  .form-entry, .mobile-edit, .form-top button, .section-form button {
+  .form-top h2 { font-size: 1.2rem; font-weight: 700; }
+  .form-top button, .section-form button {
     background: var(--selected);
     color: var(--ink-blue);
     border-radius: 99px;
@@ -448,10 +446,8 @@ body {
     font-size: .875rem;
     cursor: pointer;
   }
-  .form-entry { margin: .75rem .65rem 0; }
   .outline-row { display: flex; align-items: center; gap: .2rem; }
   .outline-row > :first-child { flex: 1; min-width: 0; }
-  .document-outline .section-open { min-width: 2rem; justify-content: center; padding-inline: .3rem; }
   .form-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
   .section-form, .layout-fields, .builder-field, .layout-sheet, .section-form fieldset { display: grid; gap: .85rem; }
   .section-form { width: clamp(19rem, 33vw, 27rem); flex: none; margin: 1rem 0 1rem 1rem; }
@@ -474,8 +470,37 @@ body {
     .section-form { width: 100%; margin: 0; border-radius: 0; border: 0; padding-bottom: max(2rem,env(safe-area-inset-bottom)); }
     .form-preview { position: absolute; width: 100%; visibility: hidden; pointer-events: none; max-height: 1px; overflow: hidden; }
     .layout-sheet { inset: auto 0 0; width: 100%; padding-bottom: max(1rem,env(safe-area-inset-bottom)); max-height: 45dvh; border-radius: 1.25rem 1.25rem 0 0; }
-    .workspace-bar .mobile-edit { padding-inline: .5rem; }
     .workspace-bar:has(.save-action) .wordmark { font-size: 0; gap: 0; }
     .workspace-bar:has(.save-action) [data-save-status] { font-size: .7rem; }
+  }
+}
+
+@media screen {
+  .flow-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem clamp(.5rem, 2vw, 2rem) .5rem; }
+  .flow-toolbar nav { display: flex; padding: .15rem; border-radius: 99px; background: var(--workspace); }
+  .flow-toolbar button { min-height: 2.4rem; padding: .4rem 1rem; border-radius: 99px; cursor: pointer; }
+  .flow-toolbar [aria-pressed="true"] { color: white; background: var(--ink-blue); }
+  .format-shortcut { color: var(--ink-blue); }
+  .form-sections, .active-fields { display: grid; gap: .65rem; }
+  .active-fields h2 { font-size: 1.1rem; font-weight: 700; }
+  .section-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+  .section-row > :first-child { flex: 1; }
+  .section-row small { display: inline-block; margin-inline-start: .5rem; color: #526176; }
+  .form-sections { padding-block: .85rem; border-block: 1px solid var(--rule); }
+  .form-sections button { background: transparent; text-align: start; }
+  .form-sections [aria-current="true"], .section-row > button:nth-child(2) { background: var(--selected); }
+  .section-row > span { padding-inline: .8rem; }
+  .job-list { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .section-form { align-content: start; }
+  .document-rail { top: calc(var(--bar-height) + 3.4rem + env(safe-area-inset-top)); max-height: calc(100dvh - var(--bar-height) - 3.4rem); min-height: 0; }
+  .layout-sheet { top: calc(var(--bar-height) + 3.4rem + env(safe-area-inset-top)); }
+  .document-actions:popover-open { z-index: 20; }
+  @media (min-width: 900px) and (pointer: fine) {
+    .section-form { position: sticky; top: calc(var(--bar-height) + 3.6rem); max-height: calc(100dvh - var(--bar-height) - 4.5rem); overflow-y: auto; }
+  }
+  @media (max-width: 899px), (pointer: coarse) {
+    .layout-sheet { top: auto; }
+    .export-action[data-form] { display: none; }
+    .section-form :is(h2,input,textarea,button) { scroll-margin-top: calc(var(--bar-height) + 3.6rem + env(safe-area-inset-top)); }
   }
 }

@@ -78,7 +78,7 @@ test("adds, crops, replaces and removes the photo", async ({ page }) => {
   }
 
   // It is there next time, and in the other language.
-  await page.goto("/en");
+  await open(page, "en");
   await expect(page.locator("[data-page] .photo")).toHaveCSS("background-image", /^url\("data:/);
 
   await page.locator("[data-page] .photo").click();

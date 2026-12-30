@@ -211,7 +211,7 @@ test("jobs, projects and bullets can be added and deleted", async ({ page }) => 
 
 test("selecting everything and typing keeps the structure", async ({ page }) => {
   await edit(page, "en");
-  await page.getByText("Skills").first().click();
+  await editor(page).getByRole("heading", { name: "Skills", exact: true }).click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("Z");
   await save(page);
@@ -225,7 +225,7 @@ test("selecting everything and typing keeps the structure", async ({ page }) => 
 test("a newer version from another device is not overwritten", async ({ page }) => {
   await edit(page, "en");
   store({ ...sample("en"), title: "From the other device" });
-  await page.getByText("Skills").first().click();
+  await editor(page).getByRole("heading", { name: "Skills", exact: true }).click();
   await page.keyboard.type("X");
   await page.getByRole("button", { name: "บันทึก", exact: true }).click();
   await expect(page.getByText("เครื่องอื่นบันทึกฉบับใหม่กว่า")).toBeVisible();
@@ -238,7 +238,7 @@ test("a newer version from another device is not overwritten", async ({ page }) 
 test("unsaved changes survive a failed save and a reload", async ({ page, context }) => {
   await edit(page, "en");
   await page.route("**/api/resume/**", (route) => route.abort());
-  await page.getByText("Skills").first().click();
+  await editor(page).getByRole("heading", { name: "Skills", exact: true }).click();
   await editor(page).press("End");
   await page.keyboard.type(" and more");
   await page.getByRole("button", { name: "บันทึก", exact: true }).click();
@@ -254,7 +254,7 @@ test("unsaved changes survive a failed save and a reload", async ({ page, contex
 
 test("switching language saves first, and each language keeps its own text", async ({ page }) => {
   await edit(page, "en");
-  await page.getByText("Skills").first().click();
+  await editor(page).getByRole("heading", { name: "Skills", exact: true }).click();
   await editor(page).press("End");
   await page.keyboard.type("!!");
   await page.getByRole("link", { name: "ไทย" }).click();
@@ -268,7 +268,7 @@ test("switching language saves first, and each language keeps its own text", asy
 test("locking leaves nothing in the browser", async ({ page }) => {
   await edit(page, "en");
   await page.route("**/api/resume/**", (route) => route.abort());
-  await page.getByText("Skills").first().click();
+  await editor(page).getByRole("heading", { name: "Skills", exact: true }).click();
   await page.keyboard.type("X");
   page.on("dialog", (dialog) => dialog.accept());
   await revealActions(page);

@@ -17,7 +17,7 @@ export function SideBlocks({
     if (!listed) {
       return (
         <p key={block.id} data-block={block.id} className="dense">
-          {block.label && <strong>{block.label}: </strong>}
+          {block.label && <strong data-form-field="หมวด">{block.label}: </strong>}
           <Rich text={block.text} />
         </p>
       );
@@ -25,7 +25,7 @@ export function SideBlocks({
     const items = splitList(block.text);
     return (
       <div key={block.id} data-block={block.id} className="skill">
-        {block.label && <h3>{block.label}</h3>}
+        {block.label && <h3 data-form-field="หมวด">{block.label}</h3>}
         {items ? (
           <ul>
             {items.map((item, n) => (

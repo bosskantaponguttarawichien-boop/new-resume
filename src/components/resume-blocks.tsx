@@ -15,10 +15,10 @@ export function Rich({ text }: { text: RichText }) {
   });
 }
 
-function Details({ lines }: { lines: RichText[] }) {
+function Details({ lines, job }: { lines: RichText[]; job?: boolean }) {
   return lines.map((line, i) =>
     isBlank(line) ? null : (
-      <p key={i}>
+      <p key={i} data-form-field={job ? (i === 0 ? "ช่วงเวลา" : `ผลงาน ${i}`) : `รายละเอียด ${i + 1}`}>
         <Rich text={line} />
       </p>
     ),
@@ -34,9 +34,9 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
       return (
         <header {...props}>
           <button type="button" className="plain-photo" aria-label="ปรับรูปโปรไฟล์" />
-          <h1>{block.name}</h1>
-          <p className="headline">{block.title}</p>
-          <p className="contact">
+          <h1 data-form-field="ชื่อและนามสกุล">{block.name}</h1>
+          <p className="headline" data-form-field="ตำแหน่งที่สมัคร">{block.title}</p>
+          <p className="contact" data-form-field="ช่องทางติดต่อ">
             <Rich text={block.contact} />
           </p>
         </header>
@@ -56,23 +56,23 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
     case "job":
       return (
         <div {...props} className={`job ${top}`}>
-          <h3>{block.role}</h3>
+          <h3 data-form-field="ตำแหน่งงาน">{block.role}</h3>
           <p>
-            <strong>{block.company}</strong>
+            <strong data-form-field="บริษัท">{block.company}</strong>
           </p>
-          <Details lines={block.details} />
+          <Details lines={block.details} job />
         </div>
       );
     case "project":
       return (
-        <h4 {...props} className={top}>
+        <h4 data-form-field="ชื่อโปรเจกต์" {...props} className={top}>
           {block.text}
         </h4>
       );
     case "bullet":
       return (
-        <li {...props}>
-          {block.label && <strong>{block.label}: </strong>}
+        <li {...props} data-form-field={block.label === undefined ? `รายละเอียดโปรเจกต์ ${Number(block.id.split("/").at(-1)) + 1}` : "ทักษะ / รายละเอียด"}>
+          {block.label && <strong data-form-field="หมวด">{block.label}: </strong>}
           <Rich text={block.text} />
         </li>
       );
@@ -80,7 +80,7 @@ export function BlockView({ block, first }: { block: Block; first: boolean }) {
       return (
         <div {...props}>
           <p>
-            <strong>{block.title}</strong>
+            <strong data-form-field="วุฒิ / สาขา">{block.title}</strong>
           </p>
           <Details lines={block.details} />
         </div>
