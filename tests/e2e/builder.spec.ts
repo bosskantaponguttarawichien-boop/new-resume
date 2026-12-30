@@ -75,7 +75,6 @@ test("document settings reflow the photo and type in preview and A4 export", asy
   const start = (await header.boundingBox())!;
   const image = (await picture.boundingBox())!;
   expect(start.height).toBeGreaterThanOrEqual(image.height);
-  await page.getByRole("button", { name: "บันทึก", exact: true }).click();
   await expect.poll(() => readStored("en").layout?.photoMm).toBe(40);
   await page.reload();
   await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();

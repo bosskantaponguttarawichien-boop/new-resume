@@ -420,7 +420,10 @@ export function ResumeApp({
         </div>
       )}
       {formatOpen && (
-        <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => setFormatOpen(false)}>
+        <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => {
+          setFormatOpen(false);
+          void saveEverything();
+        }}>
           <ThemePicker theme={theme} onChoose={chooseTheme} />
           <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
         </DocumentControls>
