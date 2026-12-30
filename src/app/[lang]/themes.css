@@ -187,6 +187,8 @@
   display: grid;
   place-items: center;
   flex: none;
+  aspect-ratio: var(--cv-photo-aspect, auto);
+  border-radius: var(--cv-photo-radius, var(--theme-photo-radius, 0));
   background: #d5d8db;
   color: #3f464c;
 }
@@ -258,8 +260,8 @@
 
 .theme-timeline .photo {
   width: 116px;
-  height: 116px;
-  border-radius: 50%;
+  height: var(--cv-photo-height, 116px);
+  --theme-photo-radius: 50%;
 }
 
 .theme-timeline h2:not(.page-first) > span {
@@ -321,9 +323,9 @@
 
 .theme-classic .photo {
   width: 158px;
-  height: 158px;
+  height: var(--cv-photo-height, 158px);
   margin: 0 auto;
-  border-radius: 50%;
+  --theme-photo-radius: 50%;
 }
 
 .theme-classic .lead .photo + h2 {
@@ -392,10 +394,10 @@
 
 .theme-block .photo {
   width: 124px;
-  height: 124px;
+  height: var(--cv-photo-height, 124px);
   margin: 22px 0 0 -26px;
   border: 5px solid white;
-  border-radius: 50%;
+  --theme-photo-radius: 50%;
 }
 
 .theme-block .name {
@@ -485,8 +487,8 @@
   bottom: 0;
   left: 0;
   width: 126px;
-  height: 126px;
-  border-radius: 50%;
+  height: var(--cv-photo-height, 126px);
+  --theme-photo-radius: 50%;
 }
 
 .theme-capsule .contacts {
@@ -603,7 +605,7 @@
 
 .theme-mono .side .photo {
   width: 200px;
-  height: 236px;
+  height: var(--cv-photo-height, 236px);
 }
 
 .theme-mono .main > h2 > span {
@@ -663,8 +665,8 @@
 }
 
 .theme-tiles .photo {
-  height: 190px;
-  border-radius: 26px;
+  height: var(--cv-photo-height, 190px);
+  --theme-photo-radius: 26px;
   background: #e2602a;
   color: #1a1a1a;
 }
@@ -709,7 +711,7 @@
   width: var(--cv-photo);
   height: var(--cv-photo);
   margin: 0 0 2mm 4mm;
-  border-radius: 50%;
+  border-radius: var(--cv-photo-radius, 50%);
   background: var(--photo) center / cover;
   cursor: pointer;
   print-color-adjust: exact;
@@ -728,7 +730,7 @@
 .theme .profile-band .photo,
 .document-stage[data-photo-size] .theme .photo {
   width: var(--cv-photo);
-  height: var(--cv-photo);
+  height: var(--cv-photo-height, var(--cv-photo));
   max-width: 100%;
 }
-.theme .profile-band .photo { position: static; margin: 0; border-radius: 50%; }
+.theme .profile-band .photo { position: static; margin: 0; --theme-photo-radius: 50%; }

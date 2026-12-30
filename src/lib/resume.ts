@@ -68,6 +68,7 @@ export const layoutSchema = z.object({
   namePt: z.number().int().min(14).max(32).optional(),
   headingPt: z.number().int().min(10).max(20).optional(),
   bodyPt: z.number().int().min(8).max(14).optional(),
+  photoRoundness: z.number().int().min(0).max(100).optional(),
   photoMm: z.number().int().min(18).max(42).optional(),
   photoPosition: z.enum(["left", "center", "right"]).optional(),
 });

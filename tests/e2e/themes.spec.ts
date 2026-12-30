@@ -145,6 +145,8 @@ test.describe("on a computer", () => {
       await field.press("Enter");
       await expect(paper).toContainText("Updated headline");
       await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
+      await expect(paper).toBeVisible();
+      await page.getByRole("button", { name: "แก้โครงสร้างข้อความ" }).click();
       await expect(editor(page)).toContainText("Updated headline");
       const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
       expect(pdf).toHaveLength(1);
@@ -161,6 +163,7 @@ test.describe("on a computer", () => {
     await open(page, "en");
     await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
+    await page.getByRole("button", { name: "แก้โครงสร้างข้อความ" }).click();
     const gaps = () =>
       page.evaluate(() => {
         const sheets = [...document.querySelectorAll(".sheets .page")].map((e) => e.getBoundingClientRect());

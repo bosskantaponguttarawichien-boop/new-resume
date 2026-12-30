@@ -36,6 +36,7 @@ export function ResumeApp({
   const autosave = useAutosave(stored);
   const { resume, status, revision } = useAutosaveState(autosave);
   const canEdit = useCanEdit();
+  const [structureEditing, setStructureEditing] = useState(false);
   const [mode, setMode] = useState<"preview" | "paper">("preview");
   const header = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -61,7 +62,8 @@ export function ResumeApp({
   const [zoom, setZoom] = useState(100);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : plainPageCount;
-  const showEditor = mode === "paper";
+  const toolsOpen = mode === "paper";
+  const showEditor = toolsOpen && (!columns || structureEditing);
   const pending = status !== "saved";
   const navigation = usePageNavigation(stage, header, !showEditor, pageCount, zoom);
 
@@ -85,6 +87,7 @@ export function ResumeApp({
 
   function preview() {
     sessionStorage.removeItem("resume-paper-editor");
+    setStructureEditing(false);
     setMode("preview");
     void autosave.save();
   }
@@ -110,11 +113,13 @@ export function ResumeApp({
 
   function chooseTheme(next: typeof theme) {
     inlineEditorRef.current?.blur();
+    setStructureEditing(false);
     choose(next);
   }
 
   const editPart = useCallback((part: string) => {
     setMode("paper");
+    setStructureEditing(true);
     setGoTo({ part });
   }, []);
 
@@ -187,7 +192,7 @@ export function ResumeApp({
         exportDisabled={unopened || !pageCount}
         themeFailed={themeFailed}
         pageCount={pageCount}
-        navigation={mode === "preview" ? navigation : null}
+        navigation={showEditor ? null : navigation}
         saveAndOpen={saveAndOpen}
         exportPdf={exportPdf}
         openBackup={() => setBackupOpen(true)}
@@ -196,23 +201,29 @@ export function ResumeApp({
       <ResumeTools
         theme={theme}
         hasPhoto={!!photo}
-        showEditor={showEditor}
+        showEditor={toolsOpen}
         spacing={layout.spacing}
         setToolsHost={setToolsHost}
         chooseTheme={chooseTheme}
         openPhoto={openPhoto}
-        toggleEditor={showEditor ? preview : openPaper}
+        toggleEditor={toolsOpen ? preview : openPaper}
         onSpacing={(spacing) => updateLayout({ ...autosave.getState().resume.layout, spacing })}
       />
-      <main className="safe-main workspace" data-preview={mode === "preview" || undefined}
-        data-paper-editor={showEditor || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
-        {showEditor && <DocumentOutline sections={resume.sections} activePart={activePart} editPart={editPart} />}
+      <main className="safe-main workspace" data-preview={!showEditor || undefined}
+        data-paper-editor={toolsOpen || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
+        {toolsOpen && <DocumentOutline sections={resume.sections} activePart={activePart} editPart={editPart} />}
         <ResumeCanvas
           resume={resume}
           autosave={autosave}
           revision={revision}
           columns={columns}
+          toolsOpen={toolsOpen}
           editing={showEditor}
+          onEditStructure={() => {
+            inlineEditorRef.current?.blur();
+            setStructureEditing(true);
+          }}
+          onShowTheme={columns ? () => setStructureEditing(false) : undefined}
           inlineEnabled={!showEditor && !photoLayoutOpen}
           photo={photo}
           stage={stage}
@@ -235,7 +246,7 @@ export function ResumeApp({
       )}
       {photoLayoutOpen && (
         <section className="photo-layout-panel no-print" aria-label="ปรับขนาดรูปบน A4">
-          <PhotoLayout layout={layout} change={updateLayout} />
+          <PhotoLayout layout={layout} change={updateLayout} theme={theme} />
           <HeaderButton onClick={() => {
             setPhotoLayoutOpen(false);
             void autosave.save();

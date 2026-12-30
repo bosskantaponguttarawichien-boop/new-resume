@@ -19,13 +19,14 @@ const ResumeEditor = dynamic(() => import("./resume-editor").then((m) => m.Resum
 });
 
 export function ResumeCanvas({
-  resume, autosave, revision, columns, editing, inlineEnabled, photo, stage, inlineEditorRef,
-  toolsHost, goTo, onActivePart, onPlainPageCount, onThemePageCount, onPhoto,
+  resume, autosave, revision, columns, toolsOpen, editing, inlineEnabled, photo, stage, inlineEditorRef,
+  toolsHost, goTo, onActivePart, onPlainPageCount, onThemePageCount, onPhoto, onEditStructure, onShowTheme,
 }: {
   resume: Resume;
   autosave: Autosave;
   revision: number;
   columns: ColumnTheme | null;
+  toolsOpen: boolean;
   editing: boolean;
   inlineEnabled: boolean;
   photo: Photo;
@@ -37,6 +38,8 @@ export function ResumeCanvas({
   onPlainPageCount: (count: number) => void;
   onThemePageCount: (count: number) => void;
   onPhoto: () => void;
+  onEditStructure: () => void;
+  onShowTheme?: () => void;
 }) {
   const [editorReady, setEditorReady] = useState(false);
   const [pages, setPages] = useState<number[][]>([]);
@@ -101,13 +104,16 @@ export function ResumeCanvas({
       data-photo-size={layout.photoMm}
       style={{ ...layoutStyle(layout), ...photoStyle } as CSSProperties}
     >
-      {editing && (
+      {toolsOpen && (
         <ResumeEditor
           key={revision}
           resume={resume}
           pages={pages}
           onChange={(next) => autosave.change({ ...autosave.getState().resume, ...next })}
           onReady={setEditorReady}
+          visible={editing}
+          onEditStructure={onEditStructure}
+          onShowTheme={onShowTheme}
           toolsHost={toolsHost}
           onActivePart={onActivePart}
           goTo={goTo}

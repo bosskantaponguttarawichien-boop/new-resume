@@ -31,16 +31,22 @@ export function ResumeEditor({
   pages,
   onChange,
   onReady,
+  visible,
+  onEditStructure,
+  onShowTheme,
   goTo,
   toolsHost,
   onActivePart,
 }: {
-  /** Becomes the content only when the editor starts. */
+  /** The same document used by the themed A4. */
   resume: Resume;
   pages: number[][];
   onChange: (resume: Resume) => void;
   /** Called with true once the editor shows, and with false when it goes away. */
   onReady: (ready: boolean) => void;
+  visible: boolean;
+  onEditStructure: () => void;
+  onShowTheme?: () => void;
   /** Puts the cursor in this part of the resume: a block id, or a line of the header. */
   toolsHost: HTMLDivElement | null;
   onActivePart: (part: string) => void;
@@ -80,7 +86,18 @@ export function ResumeEditor({
   }, [editor, onReady]);
 
   useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed || visible) return;
+    const next = editor.schema.nodeFromJSON(resumeToDoc(resume));
+    if (!editor.state.doc.eq(next)) {
+      editor.view.dispatch(editor.state.tr.replaceWith(0, editor.state.doc.content.size, next.content)
+        .setMeta("preventUpdate", true)
+        .setMeta("addToHistory", false));
+    }
+  }, [editor, resume, visible]);
+
+  useLayoutEffect(() => {
     if (!editor || editor.isDestroyed) return;
+    if (!visible) return;
     const sheets = sheetsRef.current!;
     const [first, second] = sheets.querySelectorAll<HTMLElement>(".page");
     if (!first || first.offsetWidth === 0) return;
@@ -88,10 +105,10 @@ export function ResumeEditor({
     const top = (element: HTMLElement) => element.getBoundingClientRect().top;
     applyPages(editor.view, pages, second ? (top(second) - top(first)) / scale : 0);
     // A longer line moves the next page even when no block changes page.
-  }, [editor, pages, resume]);
+  }, [editor, pages, resume, visible]);
 
   useEffect(() => {
-    if (!editor || !goTo) return;
+    if (!editor || !goTo || !visible) return;
     // After the pages have their place, so that it scrolls to where the text will be.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(show);
@@ -104,13 +121,16 @@ export function ResumeEditor({
       editor.view.focus();
     };
     return () => cancelAnimationFrame(frame);
-  }, [editor, goTo, lang]);
+  }, [editor, goTo, lang, visible]);
 
   if (!editor) return null;
 
   return (
-    <div className="no-print flex min-w-0 flex-1 items-start">
-      {toolsHost && createPortal(<EditorPanel editor={editor} />, toolsHost)}
+    <div className={`no-print min-w-0 flex-1 items-start ${visible ? "flex" : "hidden"}`}>
+      {toolsHost && createPortal(
+        <EditorPanel editor={editor} editorVisible={visible} onEditStructure={onEditStructure} onShowTheme={onShowTheme} />,
+        toolsHost,
+      )}
       <div className="min-w-0 flex-1">
         <PaperFrame>
           <div ref={sheetsRef} className="sheets" aria-hidden>
