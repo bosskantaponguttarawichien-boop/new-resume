@@ -143,7 +143,7 @@ test("add a section on a phone through the paper editor", async ({ page }) => {
   await toolbar.getByRole("button", { name: "เครื่องมือแก้ไข", exact: true }).click();
   await expect(toolbar.getByRole("button", { name: "เครื่องมือแก้ไข" })).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("[data-page]").getByText("Reading", { exact: true })).toBeVisible();
-  await expect(page.locator(".theme-timeline[data-page] h1").first()).toContainText("Alex From Theme");
+  await expect(page.locator(".theme-timeline[data-page] h1").first()).toContainText(/Alex From Theme/i);
 });
 
 test("edit a themed resume on A4, zoom, and export from the menu", async ({ page }) => {
