@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { DocumentLayout } from "@/lib/resume";
+import type { ThemeName } from "@/lib/themes";
 
 const fonts = {
   sans: "var(--font-latin),var(--font-thai),sans-serif",
@@ -17,6 +18,9 @@ export function layoutStyle(layout: DocumentLayout): CSSProperties {
     "--cv-body": layout.bodyPt && layout.bodyPt + "pt",
     "--cv-spacing": layout.spacing === "compact" ? 0.89 : layout.spacing === "loose" ? 1.14 : undefined,
     "--cv-photo": (layout.photoMm ?? 28) + "mm",
+    "--cv-photo-radius": layout.photoRoundness === undefined ? undefined : `${layout.photoRoundness / 2}%`,
+    "--cv-photo-height": layout.photoRoundness === undefined ? undefined : "auto",
+    "--cv-photo-aspect": layout.photoRoundness === undefined ? undefined : "1",
   } as CSSProperties;
 }
 
@@ -49,7 +53,10 @@ export function SpacingControls({
   );
 }
 
-export function PhotoLayout({ layout, change }: Controls) {
+export function PhotoLayout({ layout, change, theme }: Controls & { theme: ThemeName }) {
+  const themeRoundness = layout.photoPosition ? 100 : theme === "mono" ? 0 : theme === "tiles" ? 50 : 100;
+  const roundness = layout.photoRoundness ?? themeRoundness;
+
   return (
     <fieldset className="layout-fields">
       <legend>รูปบนกระดาษ A4</legend>
@@ -63,6 +70,23 @@ export function PhotoLayout({ layout, change }: Controls) {
           onChange={(e) => change({ ...layout, photoMm: +e.target.value })}
         />
       </label>
+      <label>
+        ความมน · {layout.photoRoundness === undefined ? "ตามธีม" : `${roundness}%`}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          aria-label="ความมนของรูป"
+          aria-valuetext={roundness === 100 ? "วงกลม" : roundness === 0 ? "มุมเหลี่ยม" : `${roundness}%`}
+          value={roundness}
+          onChange={(e) => change({ ...layout, photoRoundness: +e.target.value })}
+        />
+      </label>
+      {layout.photoRoundness !== undefined && (
+        <button type="button" className="photo-radius-reset" onClick={() => change({ ...layout, photoRoundness: undefined })}>
+          ใช้ความมนตามธีม
+        </button>
+      )}
       <label>
         ตำแหน่งรูป
         <select

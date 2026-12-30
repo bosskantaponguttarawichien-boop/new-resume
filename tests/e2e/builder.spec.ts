@@ -179,7 +179,7 @@ test("resize the profile photo where its A4 preview is visible", async ({ page }
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(photo).toBeInViewport();
   const starting = (await photo.boundingBox())!.width;
-  await panel.getByRole("slider").fill("42");
+  await panel.getByRole("slider", { name: /ขนาดรูป/ }).fill("42");
   await expect.poll(async () => (await photo.boundingBox())!.width).toBeGreaterThan(starting);
   await panel.getByLabel("ตำแหน่งรูป").selectOption("left");
   await expect(page.locator("[data-page] .profile-band.position-left")).toBeVisible();
@@ -216,4 +216,33 @@ test("edit document spacing and keep it in the themed A4 and PDF", async ({ page
   const pages = await screenPages(page);
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   expect(pdf).toHaveLength(pages.length);
+});
+
+test("round the photo into a circle and retain the shape in print", async ({ page }) => {
+  storeTheme("mono");
+  store(sample("en"));
+  storePhoto(await page.evaluate(() => document.createElement("canvas").toDataURL("image/jpeg")));
+  await open(page, "en");
+  await page.getByRole("button", { name: "เปลี่ยนรูป" }).click();
+  await page.getByRole("button", { name: "ปรับขนาดบน A4" }).click();
+
+  const panel = page.getByRole("region", { name: "ปรับขนาดรูปบน A4" });
+  const roundness = panel.getByRole("slider", { name: "ความมนของรูป" });
+  const photo = page.locator("[data-page] .photo").first();
+  await expect(photo).toHaveCSS("border-radius", "0px");
+  await roundness.fill("50");
+  await expect(photo).toHaveCSS("border-radius", "25%");
+  await panel.getByRole("button", { name: "ใช้ความมนตามธีม" }).click();
+  await expect(photo).toHaveCSS("border-radius", "0px");
+  await roundness.fill("100");
+  await expect(photo).toHaveCSS("border-radius", "50%");
+  const bounds = (await photo.boundingBox())!;
+  expect(bounds.height).toBeCloseTo(bounds.width, 0);
+
+  await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
+  await expect.poll(() => readStored("en").layout?.photoRoundness).toBe(100);
+  await page.reload();
+  await page.emulateMedia({ media: "print" });
+  await expect(photo).toHaveCSS("border-radius", "50%");
+  expect(await readPdf(await page.pdf({ preferCSSPageSize: true }))).not.toHaveLength(0);
 });

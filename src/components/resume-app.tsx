@@ -413,7 +413,7 @@ export function ResumeApp({
       )}
       {photoLayoutOpen && (
         <section className="photo-layout-panel no-print" aria-label="ปรับขนาดรูปบน A4">
-          <PhotoLayout layout={layout} change={updateLayout} />
+          <PhotoLayout layout={layout} change={updateLayout} theme={theme} />
           <HeaderButton onClick={() => {
             setPhotoLayoutOpen(false);
             void autosave.save();
