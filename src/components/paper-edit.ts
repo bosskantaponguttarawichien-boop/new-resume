@@ -11,7 +11,6 @@ export function editPaperElement(host: HTMLElement, value: string, label: string
   editor.textContent = value;
   host.replaceChildren(editor);
   let finished = false;
-  let restore: (() => void) | undefined;
   function finish(save: boolean) {
     if (finished) return;
     finished = true;
@@ -40,8 +39,8 @@ export function editPaperElement(host: HTMLElement, value: string, label: string
       finish(event.key !== "Escape");
     }
   });
+  const restore = position?.activate(editor);
   editor.focus({ preventScroll: true });
-  restore = position?.activate(editor);
   const selection = window.getSelection();
   selection?.selectAllChildren(editor);
   selection?.collapseToEnd();
