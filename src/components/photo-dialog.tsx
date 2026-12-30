@@ -141,10 +141,11 @@ export function PhotoDialog({
   return (
     <Dialog
       ref={dialogRef}
-      title="รูปใน resume"
+      title="รูปโปรไฟล์"
+      closeLabel="ยกเลิก"
       busy={busy}
       onClose={onClose}
-      className="w-[min(22rem,calc(100vw-2rem))]"
+      className="photo-dialog"
     >
       <FileInput
         ref={inputRef}
@@ -168,7 +169,7 @@ export function PhotoDialog({
             onPointerMove={onPointerMove}
             onPointerUp={forget}
             onPointerCancel={forget}
-            className="relative mx-auto mt-4 aspect-square w-full max-w-72 cursor-move touch-none select-none overflow-hidden rounded-md bg-[#e9edf0]"
+            className="photo-crop-frame relative mx-auto mt-3 aspect-square w-full cursor-move touch-none select-none overflow-hidden rounded-xl bg-[#e9edf0]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a file from this device */}
             <img
@@ -205,50 +206,41 @@ export function PhotoDialog({
           </p>
         </>
       ) : photo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- it is a data URL
-        <img src={photo} alt="รูปที่ใช้อยู่" className="mx-auto mt-4 size-48 rounded-full" />
+        <div className="photo-preview">
+          {/* eslint-disable-next-line @next/next/no-img-element -- it is a data URL */}
+          <img src={photo} alt="รูปที่ใช้อยู่" />
+        </div>
       ) : (
         <p className="mt-3">เลือกรูปที่เห็นหน้าชัด แล้วครอบให้พอดีในขั้นต่อไป</p>
       )}
 
-      {photo && !picked && <>
-        <DialogButton onClick={async () => {
-          try {
-            const response = await fetch(photo);
-            await pick(await response.blob());
-          } catch {
-            setError("เปิดรูปเดิมไม่ได้ กรุณาเลือกรูปใหม่");
-          }
-        }}>ครอปรูปเดิม</DialogButton>
-        <DialogButton onClick={onAdjustLayout} className="ml-2 mt-2">ปรับขนาดบน A4</DialogButton>
-      </>}
-      <p role="alert" className="min-h-6 pt-2 text-[#a3261f]">
-        {error}
-      </p>
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
-        {photo && !picked && (
-          <DialogButton disabled={busy} onClick={remove} className="mr-auto">
-            ลบรูป
-          </DialogButton>
-        )}
-        <DialogButton disabled={busy} onClick={() => dialogRef.current!.close()}>
-          ยกเลิก
-        </DialogButton>
-        <DialogButton
-          disabled={busy}
-          onClick={() => inputRef.current!.click()}
-          strong={!picked}
-        >
-          {picked || photo ? "เลือกรูปใหม่" : "เลือกรูป"}
-        </DialogButton>
-        {picked && (
-          <DialogButton
-            disabled={busy}
-            onClick={() => void save(draw(picked, crop))}
-            strong
-          >
-            {busy ? "กำลังบันทึก…" : "ใช้รูปนี้"}
-          </DialogButton>
+      {error && <p role="alert" className="mt-3 text-[#a3261f]">{error}</p>}
+      <div className="photo-dialog-actions">
+        {picked ? (
+          <>
+            <DialogButton disabled={busy} onClick={() => inputRef.current!.click()}>เลือกรูปใหม่</DialogButton>
+            <DialogButton disabled={busy} onClick={() => void save(draw(picked, crop))} strong>
+              {busy ? "กำลังบันทึก…" : "ใช้รูปนี้"}
+            </DialogButton>
+          </>
+        ) : (
+          <>
+            <DialogButton disabled={busy} onClick={() => inputRef.current!.click()} strong className="photo-dialog-primary">
+              {photo ? "เลือกรูปใหม่" : "เลือกรูป"}
+            </DialogButton>
+            {photo && <>
+              <DialogButton disabled={busy} onClick={async () => {
+                try {
+                  const response = await fetch(photo);
+                  await pick(await response.blob());
+                } catch {
+                  setError("เปิดรูปเดิมไม่ได้ กรุณาเลือกรูปใหม่");
+                }
+              }}>ครอปรูปเดิม</DialogButton>
+              <DialogButton disabled={busy} onClick={onAdjustLayout}>ปรับขนาดบน A4</DialogButton>
+              <button type="button" className="photo-dialog-remove" disabled={busy} onClick={remove}>ลบรูป</button>
+            </>}
+          </>
         )}
       </div>
     </Dialog>

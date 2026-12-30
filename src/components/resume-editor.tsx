@@ -31,10 +31,8 @@ export function ResumeEditor({
   pages,
   onChange,
   onReady,
-  visible,
   goTo,
   toolsHost,
-  toolsInitiallyOpen,
   onActivePart,
 }: {
   /** Becomes the content only when the editor starts. */
@@ -43,11 +41,8 @@ export function ResumeEditor({
   onChange: (resume: Resume) => void;
   /** Called with true once the editor shows, and with false when it goes away. */
   onReady: (ready: boolean) => void;
-  /** Hidden while the resume is shown in another theme. Undo still works afterwards. */
-  visible: boolean;
   /** Puts the cursor in this part of the resume: a block id, or a line of the header. */
   toolsHost: HTMLDivElement | null;
-  toolsInitiallyOpen: boolean;
   onActivePart: (part: string) => void;
   goTo: { part: string } | null;
 }) {
@@ -93,10 +88,10 @@ export function ResumeEditor({
     const top = (element: HTMLElement) => element.getBoundingClientRect().top;
     applyPages(editor.view, pages, second ? (top(second) - top(first)) / scale : 0);
     // A longer line moves the next page even when no block changes page.
-  }, [editor, pages, resume, visible]);
+  }, [editor, pages, resume]);
 
   useEffect(() => {
-    if (!editor || !goTo || !visible) return;
+    if (!editor || !goTo) return;
     // After the pages have their place, so that it scrolls to where the text will be.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(show);
@@ -109,13 +104,13 @@ export function ResumeEditor({
       editor.view.focus();
     };
     return () => cancelAnimationFrame(frame);
-  }, [editor, goTo, visible, lang]);
+  }, [editor, goTo, lang]);
 
   if (!editor) return null;
 
   return (
-    <div className={`no-print min-w-0 flex-1 items-start ${visible ? "flex" : "hidden"}`}>
-      {visible && toolsHost && createPortal(<EditorPanel editor={editor} initiallyOpen={toolsInitiallyOpen} />, toolsHost)}
+    <div className="no-print flex min-w-0 flex-1 items-start">
+      {toolsHost && createPortal(<EditorPanel editor={editor} />, toolsHost)}
       <div className="min-w-0 flex-1">
         <PaperFrame>
           <div ref={sheetsRef} className="sheets" aria-hidden>

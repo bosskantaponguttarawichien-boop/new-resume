@@ -77,8 +77,6 @@ export function ResumeApp({
   const [themePages, setThemePages] = useState(0);
   // Typing stays quick while the other theme catches up.
   const themeResume = useDeferredValue(resume);
-  const [editing, setEditing] = useState(false);
-  const [toolsInitiallyOpen, setToolsInitiallyOpen] = useState(false);
   const [goTo, setGoTo] = useState<{ part: string } | null>(null);
   const [photo, setPhoto] = useState(storedPhoto);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -90,7 +88,7 @@ export function ResumeApp({
   const [currentPage, setCurrentPage] = useState(1);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
-  const showEditor = mode === "paper" && (!columns || editing);
+  const showEditor = mode === "paper";
   const pending = status !== "saved";
 
   useEffect(() => {
@@ -150,8 +148,6 @@ export function ResumeApp({
     setPhotoLayoutOpen(false);
     inlineEditor.current?.blur();
     if (canEdit) sessionStorage.setItem("resume-paper-editor", "on");
-    setToolsInitiallyOpen(true);
-    setEditing(true);
     setMode("paper");
   }
   function editInline(event: MouseEvent<HTMLDivElement>, target: Element) {
@@ -190,13 +186,11 @@ export function ResumeApp({
 
   function chooseTheme(next: typeof theme) {
     inlineEditor.current?.blur();
-    setEditing(false);
     choose(next);
   }
 
   const editPart = useCallback((part: string) => {
     setMode("paper");
-    setEditing(true);
     setGoTo({ part });
   }, []);
 
@@ -310,14 +304,14 @@ export function ResumeApp({
         <div className="appearance">
           <ThemePicker theme={theme} onChoose={chooseTheme} />
           <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-          {mode === "paper" && <HeaderButton onClick={preview}>แก้บน A4</HeaderButton>}
+          <HeaderButton aria-expanded={showEditor} aria-controls="document-tools" onClick={showEditor ? preview : openPaper}>
+            เครื่องมือแก้ไข
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="m4 6 4 4 4-4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </HeaderButton>
         </div>
-        {!showEditor && (
-          <button type="button" className="open-editor-tools" aria-expanded={false} onClick={openPaper}>
-            <span aria-hidden="true">▸</span> เครื่องมือแก้ไข
-          </button>
-        )}
-        <div ref={setToolsHost} />
+        <div id="document-tools" ref={setToolsHost} />
       </section>
       <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
         {mode === "paper" && (
@@ -367,9 +361,7 @@ export function ResumeApp({
               pages={pages}
               onChange={(next) => autosave.change({ ...autosave.getState().resume, ...next })}
               onReady={setEditorReady}
-              visible={showEditor}
               toolsHost={toolsHost}
-              toolsInitiallyOpen={toolsInitiallyOpen}
               onActivePart={setActivePart}
               goTo={goTo}
             />
@@ -392,9 +384,8 @@ export function ResumeApp({
                 resume={themeResume}
                 theme={columns}
                 onPageCount={setThemePages}
-                onPick={mode === "paper" ? editPart : undefined}
                 onPickPhoto={openPhoto}
-                className={showEditor && editorReady ? "beside-editor" : ""}
+                className={showEditor && editorReady ? "print-only" : ""}
               />
             </div>
           )}

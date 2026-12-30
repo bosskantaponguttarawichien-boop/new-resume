@@ -159,7 +159,7 @@ test.describe("on a computer", () => {
     storeTheme("mono");
     store(long(sample("en")));
     await open(page, "en");
-    await page.getByRole("button", { name: "แก้บน A4" }).click();
+    await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     const gaps = () =>
       page.evaluate(() => {

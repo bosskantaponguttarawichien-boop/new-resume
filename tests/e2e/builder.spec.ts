@@ -133,7 +133,9 @@ test("add a section on a phone through the paper editor", async ({ page }) => {
   await page.keyboard.type("Hobbies");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Reading");
-  await toolbar.getByRole("button", { name: "แก้บน A4", exact: true }).click();
+  await expect(page.locator(".theme[data-page]").first()).toBeHidden();
+  await toolbar.getByRole("button", { name: "เครื่องมือแก้ไข", exact: true }).click();
+  await expect(toolbar.getByRole("button", { name: "เครื่องมือแก้ไข" })).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("[data-page]").getByText("Reading", { exact: true })).toBeVisible();
 });
 

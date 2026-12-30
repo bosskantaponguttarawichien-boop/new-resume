@@ -250,17 +250,7 @@ body {
 }
 
 @media screen {
-  .print-only,
-  .beside-editor {
-    display: none;
-  }
-}
-
-/* Wide enough to see the theme change while typing. */
-@media screen and (min-width: 1400px) {
-  .beside-editor {
-    display: block;
-  }
+  .print-only { display: none !important; }
 }
 
 /* The editor chrome uses the same controls in the rail and the compact menu. */
@@ -364,8 +354,6 @@ body {
   .photo-layout-panel legend { padding: 0; }
   .photo-layout-panel .action-item { background: var(--ink-blue); color: white; cursor: pointer; }
   .zoom-tools[hidden] { display: none; }
-  .editor-tools summary { cursor: pointer; padding: .65rem .8rem; font-weight: 600; }
-  .editor-tools details[open] summary { margin-bottom: .5rem; }
   .document-stage { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 1rem; padding: 1.5rem clamp(.5rem, 2vw, 2rem) 5rem; }
   .paper-viewport { overflow-x: auto; scrollbar-width: thin; }
   .paper-frame { --scale: var(--focus-scale, calc(var(--fit-scale, 1) * var(--view-zoom, 1))); }
@@ -473,11 +461,12 @@ body {
   }
   .workspace-tools .action-item { cursor: pointer; }
   .workspace-tools .action-item:disabled { cursor: default; }
-  .workspace-tools .open-editor-tools {
-    display: block; width: 100%; border-top: 1px solid var(--rule);
-    padding: .65rem .35rem; text-align: start; font-weight: 600; cursor: pointer;
+  .workspace-tools .appearance :is(.theme-field, .action-item) {
+    display: inline-flex; align-items: center; gap: .3rem;
+    min-height: 2.5rem; padding: .4rem .65rem; font-size: .875rem; font-weight: 600;
   }
-  .workspace-tools .editor-tools summary { padding: 0 .35rem; }
+  .workspace-tools .action-item[aria-expanded="true"] { background: var(--selected); color: var(--ink-blue); }
+  .workspace-tools .action-item[aria-expanded="true"] svg { transform: rotate(180deg); }
   .workspace-tools .editor-tools-content {
     height: min(19rem, 38dvh);
     overflow-y: auto;
@@ -523,4 +512,25 @@ body {
   }
   body:has(.paper-inline-editor:focus) .zoom-tools { visibility: hidden; }
 
+}
+
+@media screen {
+  .photo-dialog {
+    width: min(22rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem);
+    padding: 1rem; border: 1px solid var(--rule); border-radius: 1.25rem;
+    box-shadow: 0 18px 52px #172a3a30;
+  }
+  .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .dialog-close { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; border-radius: .75rem; background: var(--workspace); cursor: pointer; }
+  .photo-preview {
+    display: grid; place-items: center; margin-top: .6rem; padding: .8rem;
+    background: #f3f6fa; border-radius: .85rem;
+  }
+  .photo-preview img { width: min(8rem, 30dvh); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+  .photo-crop-frame { max-width: min(17rem, 43dvh); }
+  .photo-dialog-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; margin-top: .8rem; }
+  .photo-dialog-actions button { padding-inline: .35rem; border-radius: .65rem; cursor: pointer; }
+  .photo-dialog-primary, .photo-dialog-remove { grid-column: 1 / -1; }
+  .photo-dialog-remove { min-height: 2.75rem; color: #973930; }
+  .photo-dialog-remove:hover { background: #fff4f2; }
 }

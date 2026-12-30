@@ -15,6 +15,7 @@ export function Dialog({
   busy,
   onClose,
   className,
+  closeLabel,
   children,
 }: {
   ref: RefObject<HTMLDialogElement | null>;
@@ -23,6 +24,7 @@ export function Dialog({
   busy: boolean;
   onClose: () => void;
   className: string;
+  closeLabel?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -36,9 +38,17 @@ export function Dialog({
       onCancel={(event) => busy && event.preventDefault()}
       className={`no-print m-auto rounded-3xl p-5 text-sm text-[#172a3a] backdrop:bg-[#172a3a]/60 ${className}`}
     >
-      <h2 id={titleId} className="text-lg font-bold">
-        {title}
-      </h2>
+      <div className={closeLabel ? "dialog-heading" : undefined}>
+        <h2 id={titleId} className="text-lg font-bold">{title}</h2>
+        {closeLabel && (
+          <button type="button" className="dialog-close" aria-label={closeLabel}
+            disabled={busy} onClick={() => ref.current?.close()}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
+              <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+      </div>
       {children}
     </dialog>
   );
