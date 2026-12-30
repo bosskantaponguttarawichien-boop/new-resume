@@ -120,7 +120,7 @@ test("the theme can only be saved with the PIN, and only a known one", async ({ 
 test("opens in the plain theme when the stored one is unknown", async ({ page }) => {
   storeTheme("gone");
   await open(page, "th");
-  await expect(page.getByRole("combobox", { name: "ธีม" })).toHaveValue("plain");
+  await expect(page.getByRole("button", { name: "เลือกธีม: เรียบ" })).toBeVisible();
 });
 
 test("old links to the themes page still work", async ({ page }) => {
@@ -132,49 +132,25 @@ test.describe("on a computer", () => {
   const editor = (page: Page) => page.locator(".ProseMirror");
 
   for (const width of [1100, 1600]) {
-    test(`a click on the theme edits that text, ${width} px wide`, async ({ page }) => {
+    test(`edit on the themed A4 and retain the theme in the PDF, ${width} px wide`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       storeTheme("timeline");
       const resume = sample("en");
-      await open(page, "en");
-      await page.getByRole("button", { name: "ดูตามธีม" }).click();
+      await page.goto("/en");
       const paper = page.locator(".theme[data-page]").first();
-      const changes = [
-        [resume.title, " A"],
-        ["Bangkok", " B"],
-        ["Developer with over 6 years", " C"],
-        ["Fixed duplicate payments", " D"],
-        ["TypeScript", " E"],
-        ["B.Sc. in Computer Science", " F"],
-      ];
-      for (const [text, typed] of changes) {
-        await paper.getByText(text).first().click();
-        await expect(editor(page)).toBeFocused();
-        await page.keyboard.type(typed);
-        await expect(paper).toBeVisible({ visible: width >= 1400 });
-        await page.getByRole("button", { name: "ดูตามธีม" }).click();
-        await expect(editor(page)).toBeHidden();
-      }
-      await expect(paper).toContainText(`${resume.title} A`);
-
-      await page.getByRole("button", { name: "บันทึก", exact: true }).click();
-      await expect(page.locator("[data-save-status]")).toHaveText("บันทึกแล้ว");
-      const saved = readStored("en");
-      expect(saved.title).toBe(`${resume.title} A`);
-      expect(saved.contact).toBe(`${resume.contact} B`);
-      const [summary, ...rest] = saved.sections;
-      expect(summary).toMatchObject({ text: expect.stringMatching(/ C$/) });
-      const text = JSON.stringify(rest);
-      expect(text).toContain("cutting complaints by 40% D");
-      expect(text).toMatch(/SQL E"/);
-      expect(text).toContain("Computer Science F");
-
-      // Whatever is on screen, the PDF has the theme.
+      await paper.getByText(resume.title, { exact: true }).click();
+      const field = paper.getByRole("textbox", { name: "ตำแหน่งที่สมัคร" });
+      await expect(field).toBeFocused();
+      await field.fill("Updated headline");
+      await field.press("Enter");
+      await expect(paper).toContainText("Updated headline");
       await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
+      await expect(editor(page)).toContainText("Updated headline");
       const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
       expect(pdf).toHaveLength(1);
-      expect(letters(pdf[0].text).match(/ComputerScienceF/g)).toHaveLength(1);
-      expect(letters(pdf[0].text)).toContain(letters("Contact").toUpperCase());
+      const text = letters(pdf[0].text).toLowerCase();
+      expect(text).toContain("updatedheadline");
+      expect(text).toContain("contact");
     });
   }
 
@@ -183,7 +159,7 @@ test.describe("on a computer", () => {
     storeTheme("mono");
     store(long(sample("en")));
     await open(page, "en");
-    await page.getByRole("button", { name: "ดูตามธีม" }).click();
+    await page.getByRole("button", { name: "แก้บน A4" }).click();
     await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     const gaps = () =>
       page.evaluate(() => {

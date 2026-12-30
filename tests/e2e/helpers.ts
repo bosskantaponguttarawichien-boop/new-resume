@@ -89,5 +89,6 @@ export async function revealActions(page: Page) {
 
 export async function chooseTheme(page: Page, label: string) {
   if (await page.locator("#document-actions").isVisible()) await page.keyboard.press("Escape");
-  await page.getByRole("combobox", { name: "ธีม" }).selectOption({ label });
+  await page.getByRole("button", { name: /^เลือกธีม:/ }).click();
+  await page.getByRole("group", { name: "ตัวเลือกธีม" }).getByRole("button", { name: label, exact: true }).click();
 }
