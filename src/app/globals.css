@@ -282,7 +282,7 @@ body {
     box-shadow: 0 1px var(--rule);
     font-size: .875rem;
   }
-  .workspace-bar, .wordmark, .lang-nav, .zoom-tools, .theme-field, .view-switch {
+  .workspace-bar, .wordmark, .lang-nav, .zoom-tools {
     display: flex;
     align-items: center;
   }
@@ -294,12 +294,12 @@ body {
   .save-action:disabled { display: none; }
   .save-action { color: var(--ink-blue); text-decoration: underline; }
   .lang-nav { margin-left: auto; }
-  .lang-nav a, .more-action, .export-action, .action-item, .view-switch button, .theme-field select, .document-outline button, .zoom-tools button {
+  .lang-nav a, .more-action, .export-action, .action-item, .theme-field, .document-outline button, .zoom-tools button {
     border-radius: 100px;
     min-height: 2.5rem;
     padding: .5rem .8rem;
   }
-  .lang-nav a[aria-current], .view-switch button[aria-pressed="true"], .document-outline button[aria-current] {
+  .lang-nav a[aria-current], .appearance .action-item[aria-pressed="true"], .document-outline button[aria-current] {
     background: var(--selected);
     color: var(--ink-blue);
     font-weight: 600;
@@ -341,9 +341,7 @@ body {
   .document-outline button { display: flex; align-items: center; gap: .75rem; text-align: start; overflow-wrap: anywhere; }
   .document-outline svg { color: var(--ink-blue); flex: none; }
   .appearance, .editor-tools { border-top: 1px solid var(--rule); padding-block: .75rem; }
-  .theme-field { justify-content: space-between; gap: .5rem; padding-left: .8rem; }
-  .theme-field select { cursor: pointer; font-weight: 600; max-width: 70%; }
-  .view-switch { gap: .15rem; font-size: .8rem; }
+  .theme-field { cursor: pointer; font-weight: 600; max-width: 100%; }
   .editor-tools summary { cursor: pointer; padding: .65rem .8rem; font-weight: 600; }
   .editor-tools details[open] summary { margin-bottom: .5rem; }
   .document-stage { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 1rem; padding: 1.5rem clamp(.5rem, 2vw, 2rem) 5rem; }
@@ -372,7 +370,7 @@ body {
   .workspace .ProseMirror:focus-visible { outline: none; }
   .workspace-header button, .document-rail button, .zoom-tools button { cursor: pointer; }
   @media (hover: hover) {
-    :is(.action-item,.more-action,.document-outline button,.zoom-tools button,.lang-nav a,.theme-field select):hover { background: var(--selected); color: var(--ink-blue); }
+    :is(.action-item,.more-action,.document-outline button,.zoom-tools button,.lang-nav a,.theme-field):hover { background: var(--selected); color: var(--ink-blue); }
     .export-action:hover { background: #203e61; }
   }
   @media (max-width: 600px) {
@@ -451,8 +449,8 @@ body {
     display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem;
     border: 0; padding: .45rem 0;
   }
-  .workspace-tools .theme-field { padding-left: 0; }
-  .workspace-tools .view-switch button, .workspace-tools .action-item, .workspace-tools select { cursor: pointer; }
+  .workspace-tools .action-item { cursor: pointer; }
+  .workspace-tools .action-item:disabled { cursor: default; }
   .workspace-tools .open-editor-tools {
     display: block; width: 100%; border-top: 1px solid var(--rule);
     padding: .65rem .35rem; text-align: start; font-weight: 600; cursor: pointer;

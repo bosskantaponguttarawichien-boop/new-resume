@@ -73,30 +73,6 @@ export function InstallButton() {
   return installable && <HeaderButton onClick={() => void install()}>ติดตั้งแอป</HeaderButton>;
 }
 
-/** Switches between the editor and the chosen theme. */
-export function ViewSwitch({
-  editing,
-  onChange,
-}: {
-  editing: boolean;
-  onChange: (editing: boolean) => void;
-}) {
-  return (
-    <div role="group" aria-label="มุมมอง" className="view-switch">
-      {[true, false].map((edit) => (
-        <button
-          key={String(edit)}
-          type="button"
-          aria-pressed={edit === editing}
-          onClick={() => onChange(edit)}
-        >
-          {edit ? "แก้ข้อความ" : "ดูตามธีม"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Asks which version to keep, after another device saved a newer one. */
 export function ConflictNotice({ autosave }: { autosave: Autosave }) {
   if (useAutosaveState(autosave).status !== "conflict") return null;
