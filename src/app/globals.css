@@ -467,6 +467,16 @@ body {
   }
   .workspace-tools .action-item[aria-expanded="true"] { background: var(--selected); color: var(--ink-blue); }
   .workspace-tools .action-item[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .document-spacing {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem;
+    padding: .55rem .35rem; border-top: 1px solid var(--rule); font-size: .875rem; font-weight: 600;
+  }
+  .document-spacing > div {
+    display: flex; gap: .15rem; padding: .15rem;
+    border: 1px solid var(--rule); border-radius: .8rem; background: white;
+  }
+  .document-spacing button { min-height: 2rem; min-width: 3.25rem; padding: .25rem .45rem; border-radius: .65rem; cursor: pointer; }
+  .document-spacing button[aria-pressed="true"] { background: var(--selected); color: var(--ink-blue); }
   .workspace-tools .editor-tools-content {
     height: min(19rem, 38dvh);
     overflow-y: auto;

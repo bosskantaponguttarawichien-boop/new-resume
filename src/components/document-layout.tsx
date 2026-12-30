@@ -22,6 +22,33 @@ export function layoutStyle(layout: DocumentLayout): CSSProperties {
 
 type Controls = { layout: DocumentLayout; change: (next: DocumentLayout) => void };
 
+const spacingOptions = [
+  ["compact", "ชิด"],
+  ["normal", "ปกติ"],
+  ["loose", "ห่าง"],
+] as const;
+
+export function SpacingControls({
+  spacing = "normal",
+  onChange,
+}: {
+  spacing?: NonNullable<DocumentLayout["spacing"]>;
+  onChange: (spacing: NonNullable<DocumentLayout["spacing"]>) => void;
+}) {
+  return (
+    <div className="document-spacing" role="group" aria-label="ระยะห่าง">
+      <span aria-hidden="true">ระยะห่าง</span>
+      <div>
+        {spacingOptions.map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={spacing === value} onClick={() => onChange(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PhotoLayout({ layout, change }: Controls) {
   return (
     <fieldset className="layout-fields">
