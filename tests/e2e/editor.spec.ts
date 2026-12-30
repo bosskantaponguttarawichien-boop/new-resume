@@ -106,8 +106,6 @@ test("the cursor stays in the text when it moves to the next page", async ({ pag
 
 test("bold and links work, and end up in the PDF", async ({ page }) => {
   await edit(page, "en");
-  const tools = page.locator(".editor-tools details");
-  if ((await tools.getAttribute("open")) === null) await tools.locator("summary").click();
   await page.getByText("Reduced home screen").first().dblclick({ position: { x: 20, y: 5 } });
   await page.keyboard.press("ControlOrMeta+b");
   await expect(page.locator(".ProseMirror li strong", { hasText: "Reduced" })).toBeVisible();
@@ -158,8 +156,6 @@ test("pasting from Word keeps bold and links only", async ({ page }) => {
 
 test("sections can be hidden, moved, added and put on a new page", async ({ page }) => {
   await edit(page, "en");
-  const tools = page.locator(".editor-tools details");
-  if ((await tools.getAttribute("open")) === null) await tools.locator("summary").click();
   await page.getByRole("button", { name: "ซ่อน Summary" }).click();
   await expect(editor(page).getByRole("heading", { name: "Summary" })).toBeHidden();
 
@@ -185,8 +181,6 @@ test("sections can be hidden, moved, added and put on a new page", async ({ page
 
 test("jobs, projects and bullets can be added and deleted", async ({ page }) => {
   await edit(page, "en");
-  const tools = page.locator(".editor-tools details");
-  if ((await tools.getAttribute("open")) === null) await tools.locator("summary").click();
   await page.getByText("Web Developer").first().click();
   await page.getByRole("button", { name: "+ งาน" }).click();
   await page.keyboard.type("Tester");
