@@ -10,6 +10,9 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
+import { plainText } from "@/lib/builder";
+import { paperField } from "@/lib/paper-text";
+import { editPaperElement } from "./paper-edit";
 import { clearDrafts, hasDrafts } from "@/lib/autosave";
 import { forgetOffline, keepForOffline, refreshOffline } from "@/lib/offline";
 import type { Photo } from "@/lib/photo";
@@ -60,11 +63,12 @@ export function ResumeApp({
   const { resume, status, revision } = useAutosaveState(autosave);
   const canEdit = useCanEdit();
   const [editorReady, setEditorReady] = useState(false);
-  const [mode, setMode] = useState<"form" | "preview" | "paper">("form");
+  const [mode, setMode] = useState<"form" | "preview" | "paper">("preview");
   const [formPart, setFormPart] = useState("name");
   const [focus, setFocus] = useState<{ block: string; field?: string } | null>(null);
   const scrollMark = useRef({ page: 1, offset: 0 });
   const stage = useRef<HTMLDivElement>(null);
+  const inlineEditor = useRef<HTMLElement | null>(null);
   const inForm = mode === "form";
   const [formatOpen, setFormatOpen] = useState(false);
   const layout = resume.layout ?? {};
@@ -150,6 +154,7 @@ export function ResumeApp({
     setCurrentPage(page);
   }
   function openForm(part = formPart) {
+    inlineEditor.current?.blur();
     if (!inForm) scrollMark.current = visiblePage() ?? scrollMark.current;
     sessionStorage.removeItem("resume-paper-editor");
     setFormatOpen(false);
@@ -170,6 +175,7 @@ export function ResumeApp({
     });
   }
   function openPaper() {
+    inlineEditor.current?.blur();
     document.getElementById("document-actions")?.hidePopover();
     sessionStorage.setItem("resume-paper-editor", "on");
     setMode("paper");
@@ -186,13 +192,32 @@ export function ResumeApp({
     }
     setFocus({ block, field });
   }
+  function editInline(event: MouseEvent<HTMLDivElement>, target: Element) {
+    const host = target.closest<HTMLElement>("[data-form-field], [data-inline-block], [data-edit], [data-block]");
+    if (!host || !host.closest("[data-page]") || target.closest(".paper-inline-editor")) return;
+    const block = host.dataset.inlineBlock ?? host.dataset.edit ?? host.closest<HTMLElement>("[data-block]")?.dataset.block;
+    if (!block) return;
+    const label = host.dataset.formField ?? host.dataset.inlineLabel;
+    const field = paperField(autosave.getState().resume, block, label);
+    if (!field || (host.matches(".contacts, .lead") && !host.dataset.inlineBlock)) return;
+    // Only actual text fields are editable. Clicking the blank area around a group does nothing.
+    if (!label && host.matches("header, .job, .skill, div[data-block]")) return;
+    event.preventDefault();
+    inlineEditor.current = editPaperElement(host, plainText(field.value), label ?? {
+      name: "ชื่อและนามสกุล", headline: "ตำแหน่งที่สมัคร",
+    }[block] ?? "ข้อความบน A4", (text) => {
+      const latest = paperField(autosave.getState().resume, block, label);
+      if (latest) autosave.change(latest.write(text));
+    });
+  }
   function updateLayout(layout: DocumentLayout) {
     autosave.change({ ...autosave.getState().resume, layout });
   }
 
   /** Saves first, so the page that opens next does not start from an older version. */
   async function saveAndOpen(event: MouseEvent<HTMLAnchorElement>) {
-    if (!(pending || isThemePending()) || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    inlineEditor.current?.blur();
+    if (!(autosave.getState().status !== "saved" || isThemePending()) || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const { href } = event.currentTarget;
     await Promise.all([autosave.save(), saveTheme()]);
@@ -218,6 +243,7 @@ export function ResumeApp({
   }
 
   async function saveEverything() {
+    inlineEditor.current?.blur();
     await Promise.all([saveTheme(), autosave.save()]);
     // The other language can have a change that never reached the server.
     return !isThemePending() && !hasDrafts(window.localStorage);
@@ -235,6 +261,7 @@ export function ResumeApp({
   }
 
   async function lock() {
+    inlineEditor.current?.blur();
     await saveTheme();
     await autosave.save();
     const unsaved = hasDrafts(window.localStorage);
@@ -259,6 +286,12 @@ export function ResumeApp({
       icon: outlineIcons[section.type],
     })),
   ];
+
+  function exportPdf() {
+    inlineEditor.current?.blur();
+    document.getElementById("document-actions")?.hidePopover();
+    requestAnimationFrame(() => window.print());
+  }
 
   const appearance = (
     <>
@@ -285,20 +318,18 @@ export function ResumeApp({
           <div id="document-actions" popover="auto" className="document-actions">
             {(!canEdit || inForm) && appearance}
             {canEdit && mode !== "paper" && <HeaderButton onClick={openPaper}>แก้บนกระดาษ</HeaderButton>}
+            <HeaderButton disabled={unopened || !pageCount} onClick={exportPdf}>ส่งออก PDF</HeaderButton>
             <InstallButton />
             <HeaderButton onClick={() => setBackupOpen(true)}>สำรอง</HeaderButton>
             <HeaderButton onClick={lock}>ล็อก</HeaderButton>
           </div>
-          <button type="button" aria-label="ส่งออก PDF" className="export-action header-export" data-form={inForm || undefined} disabled={unopened || !pageCount} onClick={() => window.print()}>
-            <span className="hidden sm:inline">ส่งออก </span>PDF
-          </button>
         </div>
         <div className="flow-toolbar">
           <nav aria-label="มุมมองเรซูเม่">
-            <button type="button" aria-pressed={inForm} onClick={() => openForm()}>กรอกข้อมูล</button>
-            <button type="button" aria-pressed={mode === "preview"} onClick={preview}>ตัวอย่าง A4</button>
+            <button type="button" aria-pressed={inForm} onClick={() => openForm()}>แบบฟอร์ม</button>
+            <button type="button" aria-pressed={mode === "preview"} onClick={preview}>แก้บน A4</button>
           </nav>
-          {mode === "preview" && <button type="button" className="format-shortcut header-format" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>ปรับรูปแบบ</button>}
+          {mode === "preview" && <button type="button" className="format-shortcut" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>ปรับรูปแบบ</button>}
         </div>
         {themeFailed && (
           <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
@@ -308,18 +339,12 @@ export function ResumeApp({
         <ConflictNotice autosave={autosave} />
         {mode === "preview" && (
           <div className="preview-navigation">
-            <div role="status" className="sr-only">{pageCount ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</div>
             <select aria-label="ไปที่หน้า" value={pageCount ? Math.min(currentPage, pageCount) : ""} disabled={pageCount < 2}
               onChange={(event) => jumpToPage(Number(event.target.value))}>
               {!pageCount && <option value="">กำลังจัดหน้า…</option>}
               {Array.from({ length: pageCount }, (_, index) => (
                 <option key={index} value={index + 1}>หน้า {index + 1} จาก {pageCount}</option>
               ))}
-            </select>
-            <select aria-label="ขนาดตัวอย่าง A4" value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-              <option value={100}>พอดีจอ</option>
-              {![100, 125, 150, 175, 200].includes(zoom) && <option value={zoom}>{zoom}%</option>}
-              {[125, 150, 175, 200].map((value) => <option key={value} value={value}>{value}%</option>)}
             </select>
           </div>
         )}
@@ -350,6 +375,7 @@ export function ResumeApp({
           <SectionForm resume={resume} part={formPart} select={selectPart} focus={focus} change={(next) => autosave.change(next)} />
         )}
         <div ref={stage} className={`document-stage ${inForm ? "form-preview" : ""}`}
+          data-inline={mode === "preview" || undefined}
           data-photo={photo ? layout.photoPosition ?? "right" : undefined}
           data-font={layout.font} data-name-size={layout.namePt} data-heading-size={layout.headingPt} data-body-size={layout.bodyPt}
           data-photo-size={layout.photoMm}
@@ -357,7 +383,10 @@ export function ResumeApp({
           onClick={(event) => {
             const target = event.target as Element;
             if (target.closest(".plain-photo")) return openPhoto();
-            if (mode === "paper" || target.closest("a, .theme") || !window.getSelection()?.isCollapsed) return;
+            if (!window.getSelection()?.isCollapsed) return;
+            if (mode === "preview" && !event.metaKey && !event.ctrlKey) return editInline(event, target);
+            if (target.closest("a")) return;
+            if (mode === "paper" || target.closest(".theme")) return;
             const block = target.closest<HTMLElement>("[data-page] [data-block]")?.dataset.block;
             if (block) {
               const field = target.closest("[data-form-field]")?.getAttribute("data-form-field") ?? undefined;
@@ -395,7 +424,7 @@ export function ResumeApp({
                 resume={themeResume}
                 theme={columns}
                 onPageCount={setThemePages}
-                onPick={canEdit && mode === "paper" ? editPart : openSectionOfBlock}
+                onPick={mode === "paper" ? editPart : inForm ? openSectionOfBlock : undefined}
                 onPickPhoto={openPhoto}
                 className={showEditor && editorReady ? "beside-editor" : ""}
               />
@@ -403,22 +432,12 @@ export function ResumeApp({
           )}
         </div>
       </main>
-      {!unopened && !inForm && <div className="zoom-tools no-print" data-preview={mode === "preview" || undefined} role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
+      {!inForm && <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
         <span role="status" className="page-count">{pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</span>
         <button type="button" aria-label="ย่อ" disabled={zoom <= 50} onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button>
         <button type="button" title="ปรับให้พอดี" aria-label="ปรับให้พอดี" onClick={() => setZoom(100)}>{zoom}%</button>
         <button type="button" aria-label="ขยาย" disabled={zoom >= 200} onClick={() => setZoom((value) => Math.min(200, value + 10))}>+</button>
       </div>}
-      {mode === "preview" && (
-        <div className="preview-actions no-print">
-          <button type="button" className="format-shortcut" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>
-            ปรับรูปแบบ
-          </button>
-          <button type="button" className="export-action" disabled={unopened || !pageCount} onClick={() => window.print()}>
-            ส่งออก PDF
-          </button>
-        </div>
-      )}
       {formatOpen && (
         <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => {
           setFormatOpen(false);

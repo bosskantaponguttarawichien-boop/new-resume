@@ -94,7 +94,7 @@ test.describe("on a tablet", () => {
     await chooseTheme(page, "เรียบ");
     await expect.poll(readTheme).toBe("plain");
     await page.reload();
-    await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+    await page.getByRole("button", { name: "แก้บน A4" }).click();
     await expect(page.locator("[data-page]").first()).toBeVisible();
     await expect(page.locator(".theme[data-page]")).toHaveCount(0);
   });

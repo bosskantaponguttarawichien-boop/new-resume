@@ -7,6 +7,7 @@ import {
   long,
   open,
   readStored,
+  revealActions,
   sample,
   store,
   storePhoto,
@@ -25,25 +26,27 @@ test.beforeEach(async ({ context }, info) => {
 test("create on a phone, add work, preview, reopen and export", async ({ page }) => {
   rmSync(path.join(CONTENT_DIR, "resume-th.json"), { force: true });
   await page.goto("/th");
-  await page.getByLabel("ชื่อและนามสกุล").fill("กานต์ ตัวอย่าง");
+  await page.locator("[data-page] h1").tap();
+  const name = page.getByRole("textbox", { name: "ชื่อและนามสกุล" });
+  await name.fill("กานต์ ตัวอย่าง");
+  await name.press("Enter");
+  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
   await page.getByLabel("ตำแหน่งที่สมัคร").fill("Developer");
   await page.getByRole("button", { name: "+ เพิ่มงาน" }).click();
   await page.getByLabel("ตำแหน่งงาน").fill("Frontend Developer");
   await page.getByLabel("บริษัท").fill("Example Studio");
   await page.getByLabel("ช่วงเวลา").fill("2023 – 2026");
   await page.getByLabel("ผลงาน 1").fill("พัฒนาระบบรับออเดอร์");
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await page.getByRole("button", { name: "แก้บน A4" }).click();
   await expect(page.locator("[data-page]").first()).toContainText("Example Studio");
   await expect
     .poll(() => existsSync(path.join(CONTENT_DIR, "resume-th.json")) && readStored("th").name)
     .toBe("กานต์ ตัวอย่าง");
   await page.reload();
+  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
   await expect(page.getByLabel("บริษัท")).toHaveValue("Example Studio");
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await page.getByRole("button", { name: "แก้บน A4" }).click();
   await expect(page.locator("[data-page]").first()).toContainText("Frontend Developer");
-  await page.locator("[data-page]").getByRole("heading", { name: "ประสบการณ์ทำงาน" }).click();
-  await expect(page.getByLabel("บริษัท")).toHaveValue("Example Studio");
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   expect(letters(pdf[0].text)).toContain(letters("พัฒนาระบบรับออเดอร์"));
 });
@@ -77,7 +80,7 @@ test("document settings reflow the photo and type in preview and A4 export", asy
   expect(start.height).toBeGreaterThanOrEqual(image.height);
   await expect.poll(() => readStored("en").layout?.photoMm).toBe(40);
   await page.reload();
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await page.getByRole("button", { name: "แก้บน A4" }).click();
   await expect(picture).toHaveCSS("float", "left");
   const pages = await screenPages(page);
   expect(pages.length).toBeGreaterThan(1);
@@ -110,13 +113,12 @@ test("tap a company on a later A4 page and return to the same reading position",
   await open(page, "en");
   const company = page.locator('[data-page="2"] [data-form-field="บริษัท"]').first();
   await company.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const block = await company.evaluate((element) => element.closest<HTMLElement>("[data-block]")!.dataset.block);
   const scroll = await page.evaluate(() => window.scrollY);
   await company.click();
-  const field = page.locator(`[data-form-block="${block}"]`).getByLabel("บริษัท", { exact: true });
+  const field = company.getByRole("textbox", { name: "บริษัท", exact: true });
   await expect(field).toBeFocused();
   await field.fill("Updated Studio");
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await field.press("Enter");
   await expect(company).toHaveText("Updated Studio");
   await expect.poll(() => page.evaluate((y) => Math.abs(window.scrollY - y), scroll)).toBeLessThan(6);
 });
@@ -124,6 +126,7 @@ test("tap a company on a later A4 page and return to the same reading position",
 test("add another job and jump back to an existing job by name", async ({ page }) => {
   store(sample("en"));
   await page.goto("/en");
+  await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
   await page.getByRole("button", { name: "+ เพิ่มงาน", exact: true }).click();
   const roles = page.getByLabel("ตำแหน่งงาน", { exact: true });
   await expect(roles).toHaveCount(3);
@@ -131,7 +134,7 @@ test("add another job and jump back to an existing job by name", async ({ page }
   await roles.last().fill("Platform Engineer");
   await page.getByRole("navigation", { name: "เลือกงาน" }).getByRole("button", { name: "Web Developer" }).click();
   await expect(roles.nth(1)).toBeFocused();
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await page.getByRole("button", { name: "แก้บน A4" }).click();
   await expect(page.locator("[data-page]").getByText("Platform Engineer")).toBeVisible();
 });
 
@@ -140,6 +143,7 @@ test.describe("desktop guided editor", () => {
   test("type alongside the live A4 and select a field on the page", async ({ page }) => {
     store(sample("th"));
     await page.goto("/th");
+    await page.getByRole("button", { name: "แบบฟอร์ม" }).click();
     await page.getByLabel("ชื่อและนามสกุล").fill("กานต์ ตัวอย่าง");
     const name = page.locator("[data-page] h1").first();
     await expect(name).toBeVisible();
@@ -172,6 +176,34 @@ test("mobile preview jumps to a page and saves spacing used by PDF", async ({ pa
   const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
   expect(pdf).toHaveLength(pages.length);
   await page.reload();
-  await page.getByRole("button", { name: "ตัวอย่าง A4" }).click();
+  await page.getByRole("button", { name: "แก้บน A4" }).click();
   await expect.poll(lineHeight).toBeLessThan(normal);
+});
+
+test("edit a themed resume on A4, zoom, and export from the menu", async ({ page }) => {
+  storeTheme("capsule");
+  store(sample("en"));
+  await page.goto("/en");
+  const name = page.locator("[data-page] h1").first();
+  await name.tap();
+  const editor = name.getByRole("textbox", { name: "ชื่อและนามสกุล" });
+  await expect(editor).toBeFocused();
+  await editor.fill("Alex Updated");
+  await editor.press("Enter");
+  await expect(name).toHaveText("Alex Updated");
+  await name.tap();
+  await editor.fill("Discard this");
+  await editor.press("Escape");
+  await expect(name).toHaveText("Alex Updated");
+  await page.getByRole("button", { name: "ขยาย" }).click();
+  await expect(page.getByRole("button", { name: "ปรับให้พอดี" })).toHaveText("110%");
+  await page.getByRole("button", { name: "ย่อ" }).click();
+  await expect(page.getByRole("button", { name: "ปรับให้พอดี" })).toHaveText("100%");
+  await expect(page.getByRole("button", { name: "ส่งออก PDF" })).toBeHidden();
+  await page.evaluate(() => { window.print = () => document.body.setAttribute("data-printed", "true"); });
+  await revealActions(page);
+  await page.getByRole("button", { name: "ส่งออก PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-printed", "true");
+  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
+  expect(letters(pdf[0].text).toLowerCase()).toContain("alexupdated");
 });

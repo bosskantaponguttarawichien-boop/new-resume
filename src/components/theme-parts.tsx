@@ -39,14 +39,14 @@ function Icon({ kind }: { kind: ContactKind }) {
 function Contacts({ items, icons = false }: { items: Contact[]; icons?: boolean }) {
   return (
     <ul className="contacts" data-edit="contact">
-      {items.map(({ kind, text }, i) => (
+      {items.map(({ kind, text, index }, i) => (
         <li key={i}>
           {icons && (
             <i>
               <Icon kind={kind} />
             </i>
           )}
-          <span>
+          <span data-inline-block={`contact/${index}`} data-inline-label="ช่องทางติดต่อ">
             <Rich text={text} />
           </span>
         </li>
@@ -55,9 +55,9 @@ function Contacts({ items, icons = false }: { items: Contact[]; icons?: boolean 
   );
 }
 
-const Heading = ({ children }: { children: ReactNode }) => (
+const Heading = ({ children, block }: { children: ReactNode; block?: string }) => (
   <h2 className="page-first">
-    <span>{children}</span>
+    <span data-edit={block}>{children}</span>
   </h2>
 );
 
@@ -65,11 +65,11 @@ function Name({ resume }: { resume: Resume }) {
   const [first, last] = splitName(resume.name);
   return (
     <div className="name">
-      <h1 data-edit="name">
+      <h1 data-edit="name" data-placeholder={!resume.name ? "ชื่อและนามสกุล" : undefined}>
         {first && <span className="first">{first} </span>}
         <span className="last">{last}</span>
       </h1>
-      <p data-edit="headline">{resume.title}</p>
+      <p data-edit="headline" data-placeholder={!resume.title ? "ตำแหน่งที่สมัคร" : undefined}>{resume.title}</p>
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function themeParts(theme: ColumnTheme, { resume, contact, summary }: The
   );
   const aboutSection = summary && (
     <>
-      <Heading>{summary.heading}</Heading>
+      <Heading block={summary.id}>{summary.heading}</Heading>
       {about}
     </>
   );
@@ -152,7 +152,7 @@ export function themeParts(theme: ColumnTheme, { resume, contact, summary }: The
             <div>
               <div className="capsule">
                 {place && <Icon kind="place" />}
-                <p data-edit="contact">{place && <Rich text={place.text} />}</p>
+                <p data-edit="contact" data-inline-block={place && `contact/${place.index}`} data-inline-label="ช่องทางติดต่อ">{place && <Rich text={place.text} />}</p>
                 {photo}
               </div>
               <Contacts items={contact.filter((item) => item !== place)} />

@@ -17,8 +17,8 @@ export function SideBlocks({
     if (!listed) {
       return (
         <p key={block.id} data-block={block.id} className="dense">
-          {block.label && <strong data-form-field="หมวด">{block.label}: </strong>}
-          <Rich text={block.text} />
+          {block.label && <strong><span data-form-field="หมวด">{block.label}</span>: </strong>}
+          <span data-form-field="ทักษะ / รายละเอียด"><Rich text={block.text} /></span>
         </p>
       );
     }
@@ -27,13 +27,13 @@ export function SideBlocks({
       <div key={block.id} data-block={block.id} className="skill">
         {block.label && <h3 data-form-field="หมวด">{block.label}</h3>}
         {items ? (
-          <ul>
+          <ul data-form-field="ทักษะ / รายละเอียด">
             {items.map((item, n) => (
               <li key={n}>{item}</li>
             ))}
           </ul>
         ) : (
-          <p>
+          <p data-form-field="ทักษะ / รายละเอียด">
             <Rich text={block.text} />
           </p>
         )}
