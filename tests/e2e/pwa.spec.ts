@@ -103,11 +103,12 @@ test.describe("on a phone", () => {
   test("the buttons fit on one line", async ({ page }) => {
     await open(page, "en");
     const middle = async (name: string) => {
-      const box = (await page.getByRole("banner").getByRole(name === "English" ? "link" : "button", { name, exact: true }).boundingBox())!;
+      const box = (await page.getByRole("banner").getByRole(name === "English" || name === "ไทย" ? "link" : "button", { name, exact: true }).boundingBox())!;
       return Math.round(box.y + box.height / 2);
     };
     await expect(page.getByRole("status")).toHaveText(/หน้า$/);
-    expect(await middle("ส่งออก PDF")).toBe(await middle("English"));
+    expect(await middle("ไทย")).toBe(await middle("English"));
+    expect(await middle("เมนูเพิ่มเติม")).toBe(await middle("English"));
     await page.screenshot({ path: test.info().outputPath("phone.png") });
   });
 
@@ -130,7 +131,8 @@ test.describe("on a phone", () => {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       expect((await edges("header.safe-header")).top).toBe(0);
       const button = (await page.getByRole("button", { name: "ส่งออก PDF" }).boundingBox())!;
-      expect(button.y).toBeGreaterThanOrEqual(bars.top);
+      expect(740 - button.y - button.height).toBeGreaterThanOrEqual(bars.bottom);
+      expect((await edges(".page-stack")).bottom).toBeGreaterThanOrEqual(740 - button.y);
       expect((await edges(".page-stack")).bottom).toBeGreaterThanOrEqual(bars.bottom);
     }
 

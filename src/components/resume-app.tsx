@@ -88,6 +88,7 @@ export function ResumeApp({
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const [activePart, setActivePart] = useState("name");
   const [zoom, setZoom] = useState(100);
+  const [currentPage, setCurrentPage] = useState(1);
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = canEdit && mode === "paper" && (!columns || editing);
@@ -118,14 +119,38 @@ export function ResumeApp({
     setFormPart(part);
     localStorage.setItem("resume-section-" + resume.lang, part);
   }
-  function rememberPage() {
+  const visiblePage = useCallback(() => {
     const boundary = document.querySelector(".workspace-header")?.getBoundingClientRect().bottom ?? 0;
     const sheets = [...(stage.current?.querySelectorAll<HTMLElement>("[data-page]") ?? [])];
-    const sheet = sheets.find((el) => el.getBoundingClientRect().bottom > boundary);
-    if (sheet) scrollMark.current = { page: Number(sheet.dataset.page), offset: boundary - sheet.getBoundingClientRect().top };
+    const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const sheet = (atBottom ? undefined : sheets.find((el) => el.getBoundingClientRect().bottom > boundary)) ?? sheets.at(-1);
+    return sheet && { page: Number(sheet.dataset.page), offset: boundary - sheet.getBoundingClientRect().top };
+  }, []);
+  useEffect(() => {
+    if (mode !== "preview") return;
+    let frame = 0;
+    const track = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setCurrentPage(visiblePage()?.page ?? 1));
+    };
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    window.addEventListener("resize", track);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", track);
+      window.removeEventListener("resize", track);
+    };
+  }, [mode, pageCount, zoom, visiblePage]);
+  function jumpToPage(page: number) {
+    const sheet = stage.current?.querySelector<HTMLElement>(`[data-page="${page}"]`);
+    if (!sheet) return;
+    const boundary = document.querySelector(".workspace-header")?.getBoundingClientRect().bottom ?? 0;
+    window.scrollBy(0, sheet.getBoundingClientRect().top - boundary);
+    setCurrentPage(page);
   }
   function openForm(part = formPart) {
-    if (!inForm) rememberPage();
+    if (!inForm) scrollMark.current = visiblePage() ?? scrollMark.current;
     sessionStorage.removeItem("resume-paper-editor");
     setFormatOpen(false);
     selectPart(part);
@@ -264,7 +289,7 @@ export function ResumeApp({
             <HeaderButton onClick={() => setBackupOpen(true)}>สำรอง</HeaderButton>
             <HeaderButton onClick={lock}>ล็อก</HeaderButton>
           </div>
-          <button type="button" aria-label="ส่งออก PDF" className="export-action" data-form={inForm || undefined} disabled={unopened || !pageCount} onClick={() => window.print()}>
+          <button type="button" aria-label="ส่งออก PDF" className="export-action header-export" data-form={inForm || undefined} disabled={unopened || !pageCount} onClick={() => window.print()}>
             <span className="hidden sm:inline">ส่งออก </span>PDF
           </button>
         </div>
@@ -273,7 +298,7 @@ export function ResumeApp({
             <button type="button" aria-pressed={inForm} onClick={() => openForm()}>กรอกข้อมูล</button>
             <button type="button" aria-pressed={mode === "preview"} onClick={preview}>ตัวอย่าง A4</button>
           </nav>
-          {mode === "preview" && <button type="button" className="format-shortcut" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>ปรับรูปแบบ</button>}
+          {mode === "preview" && <button type="button" className="format-shortcut header-format" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>ปรับรูปแบบ</button>}
         </div>
         {themeFailed && (
           <p role="alert" className="bg-[#fff3d6] px-4 py-2 text-[#4a3510]">
@@ -281,8 +306,25 @@ export function ResumeApp({
           </p>
         )}
         <ConflictNotice autosave={autosave} />
+        {mode === "preview" && (
+          <div className="preview-navigation">
+            <div role="status" className="sr-only">{pageCount ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</div>
+            <select aria-label="ไปที่หน้า" value={pageCount ? Math.min(currentPage, pageCount) : ""} disabled={pageCount < 2}
+              onChange={(event) => jumpToPage(Number(event.target.value))}>
+              {!pageCount && <option value="">กำลังจัดหน้า…</option>}
+              {Array.from({ length: pageCount }, (_, index) => (
+                <option key={index} value={index + 1}>หน้า {index + 1} จาก {pageCount}</option>
+              ))}
+            </select>
+            <select aria-label="ขนาดตัวอย่าง A4" value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
+              <option value={100}>พอดีจอ</option>
+              {![100, 125, 150, 175, 200].includes(zoom) && <option value={zoom}>{zoom}%</option>}
+              {[125, 150, 175, 200].map((value) => <option key={value} value={value}>{value}%</option>)}
+            </select>
+          </div>
+        )}
       </header>
-      <main className="safe-main workspace" style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
+      <main className="safe-main workspace" data-preview={mode === "preview" || undefined} style={{ "--view-zoom": zoom / 100 } as CSSProperties}>
         {canEdit && !inForm && (
           <aside className="document-rail no-print" aria-label="เอกสาร">
             <h2>เอกสาร</h2>
@@ -361,14 +403,27 @@ export function ResumeApp({
           )}
         </div>
       </main>
-      {!unopened && !inForm && <div className="zoom-tools no-print" role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
+      {!unopened && !inForm && <div className="zoom-tools no-print" data-preview={mode === "preview" || undefined} role="group" aria-label="ขนาดเอกสารบนหน้าจอ">
         <span role="status" className="page-count">{pageCount > 0 ? `${pageCount} หน้า` : "กำลังจัดหน้า…"}</span>
         <button type="button" aria-label="ย่อ" disabled={zoom <= 50} onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button>
         <button type="button" title="ปรับให้พอดี" aria-label="ปรับให้พอดี" onClick={() => setZoom(100)}>{zoom}%</button>
         <button type="button" aria-label="ขยาย" disabled={zoom >= 200} onClick={() => setZoom((value) => Math.min(200, value + 10))}>+</button>
       </div>}
+      {mode === "preview" && (
+        <div className="preview-actions no-print">
+          <button type="button" className="format-shortcut" aria-expanded={formatOpen} onClick={() => setFormatOpen(!formatOpen)}>
+            ปรับรูปแบบ
+          </button>
+          <button type="button" className="export-action" disabled={unopened || !pageCount} onClick={() => window.print()}>
+            ส่งออก PDF
+          </button>
+        </div>
+      )}
       {formatOpen && (
-        <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => setFormatOpen(false)}>
+        <DocumentControls layout={layout} change={updateLayout} hasPhoto={!!photo} close={() => {
+          setFormatOpen(false);
+          void saveEverything();
+        }}>
           <ThemePicker theme={theme} onChoose={chooseTheme} />
           <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
         </DocumentControls>
