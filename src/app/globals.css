@@ -446,14 +446,26 @@ body {
 }
 
 @media screen {
+  .workspace-tools { background: #f6f8fb; padding: 0 clamp(.75rem, 2vw, 2rem); }
+  .workspace-tools .appearance {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem;
+    border: 0; padding: .45rem 0;
+  }
+  .workspace-tools .theme-field { padding-left: 0; }
+  .workspace-tools .view-switch button, .workspace-tools .action-item, .workspace-tools select { cursor: pointer; }
+  .workspace-tools .open-editor-tools {
+    display: block; width: 100%; border-top: 1px solid var(--rule);
+    padding: .65rem .35rem; text-align: start; font-weight: 600; cursor: pointer;
+  }
+  .workspace-tools .editor-tools summary { padding: 0 .35rem; }
+  .workspace-tools .editor-tools details[open] > div { flex-wrap: wrap; }
   .preview-navigation { display: none; }
   @media (max-width: 899px), (pointer: coarse) {
     .workspace[data-paper-editor] { display: block; }
     .workspace[data-paper-editor] .document-rail {
       position: static; width: 100%; min-height: 0; max-height: none; border-right: 0; padding: .4rem .8rem;
     }
-    .workspace[data-paper-editor] .document-rail > :is(h2, .document-outline) { display: none; }
-    .workspace[data-paper-editor] .appearance { border-top: 0; display: flex; flex-wrap: wrap; align-items: center; }
+    .workspace[data-paper-editor] .document-rail { display: none; }
     .workspace[data-paper-editor] .document-stage { flex-wrap: wrap; }
     .workspace[data-paper-editor] .document-stage > :is(.no-print, .paper-viewport) { flex-basis: 100%; }
     .preview-navigation {

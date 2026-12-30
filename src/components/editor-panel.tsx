@@ -135,7 +135,7 @@ function LinkForm({ editor, href, onClose }: { editor: Editor; href: string; onC
   );
 }
 
-export function EditorPanel({ editor }: { editor: Editor }) {
+export function EditorPanel({ editor, initiallyOpen }: { editor: Editor; initiallyOpen: boolean }) {
   const [linking, setLinking] = useState(false);
   const state = useEditorState({
     editor,
@@ -167,7 +167,7 @@ export function EditorPanel({ editor }: { editor: Editor }) {
       aria-label="เครื่องมือแก้ไข"
       className="editor-tools"
     >
-      <details>
+      <details open={initiallyOpen || undefined}>
         <summary>เครื่องมือแก้ไข</summary>
         <div className="flex gap-1">
           <Button

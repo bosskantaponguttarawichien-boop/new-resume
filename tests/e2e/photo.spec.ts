@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { revealActions, chooseTheme, open, readPhoto, sample, store, storePhoto, storeTheme, unlock } from "./helpers";
+import { chooseTheme, open, readPhoto, sample, store, storePhoto, storeTheme, unlock } from "./helpers";
 
 const THEMES = ["เส้นเวลา", "คลาสสิก", "บล็อกสี", "แคปซูล", "ขาวดำ", "โมเสก"];
 
@@ -64,7 +64,6 @@ const save = async (page: Page) => {
 test("adds, crops, replaces and removes the photo", async ({ page }) => {
   await open(page, "th");
   expect(await images(page)).toBe(0);
-  await revealActions(page);
   await page.getByRole("button", { name: "ใส่รูป" }).click();
   await dialog(page).getByLabel("ไฟล์รูป").setInputFiles(await picture(page));
   await save(page);
@@ -94,10 +93,8 @@ test("adds, crops, replaces and removes the photo", async ({ page }) => {
   expect(await look(page, readPhoto()!)).toBe("720x720 bbb");
 
   page.on("dialog", (question) => question.accept());
-  await revealActions(page);
   await page.getByRole("button", { name: "เปลี่ยนรูป" }).click();
   await dialog(page).getByRole("button", { name: "ลบรูป" }).click();
-  await revealActions(page);
   await expect(page.getByRole("button", { name: "ใส่รูป" })).toBeVisible();
   expect(readPhoto()).toBeNull();
   expect(await images(page)).toBe(0);
@@ -105,7 +102,6 @@ test("adds, crops, replaces and removes the photo", async ({ page }) => {
 
 test("two fingers zoom the photo", async ({ page, context }) => {
   await open(page, "th");
-  await revealActions(page);
   await page.getByRole("button", { name: "ใส่รูป" }).click();
   await dialog(page).getByLabel("ไฟล์รูป").setInputFiles(await picture(page));
   const { x, y, width } = (await dialog(page).getByRole("group").boundingBox())!;
@@ -128,7 +124,6 @@ test("two fingers zoom the photo", async ({ page, context }) => {
 
 test("says so when a file cannot be used or saved, and keeps the old photo", async ({ page }) => {
   await open(page, "th");
-  await revealActions(page);
   await page.getByRole("button", { name: "ใส่รูป" }).click();
   const input = dialog(page).getByLabel("ไฟล์รูป");
   await input.setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no") });
@@ -139,7 +134,6 @@ test("says so when a file cannot be used or saved, and keeps the old photo", asy
   await dialog(page).getByRole("button", { name: "ใช้รูปนี้" }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("บันทึกรูปไม่สำเร็จ");
   await dialog(page).getByRole("button", { name: "ยกเลิก" }).click();
-  await revealActions(page);
   await expect(page.getByRole("button", { name: "ใส่รูป" })).toBeVisible();
   expect(readPhoto()).toBeNull();
 });
