@@ -242,6 +242,7 @@ test("round the photo into a circle and retain the shape in print", async ({ pag
   await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
   await expect.poll(() => readStored("en").layout?.photoRoundness).toBe(100);
   await page.reload();
+  await expect(photo).toHaveCSS("border-radius", "50%");
   await page.emulateMedia({ media: "print" });
   await expect(photo).toHaveCSS("border-radius", "50%");
   expect(await readPdf(await page.pdf({ preferCSSPageSize: true }))).not.toHaveLength(0);
