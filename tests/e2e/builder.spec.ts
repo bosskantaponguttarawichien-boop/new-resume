@@ -122,14 +122,12 @@ test("add a section on a phone through the paper editor", async ({ page }) => {
   await open(page, "en");
   const toolbar = page.getByRole("region", { name: "เครื่องมือเรซูเม่" });
   await expect(toolbar.getByRole("combobox", { name: "ธีม" })).toBeVisible();
+  await expect(toolbar.getByText("ธีม", { exact: true })).toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "แก้ข้อความ", exact: true })).toHaveCount(0);
   await expect(toolbar.getByRole("button", { name: "ใส่รูป" })).toBeVisible();
   await toolbar.getByRole("button", { name: "ดูตามธีม" }).click();
   await page.locator("[data-page] h1").tap();
   await expect(page.locator(".paper-inline-editor")).toHaveCount(0);
-  await toolbar.getByRole("button", { name: "แก้ข้อความ" }).click();
-  await page.locator("[data-page] h1").tap();
-  await expect(page.getByRole("textbox", { name: "ชื่อและนามสกุล" })).toBeFocused();
-  await page.keyboard.press("Escape");
   await toolbar.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
   await page.getByRole("button", { name: "เพิ่มหัวข้อ ข้อความ" }).click();
   await page.keyboard.type("Hobbies");

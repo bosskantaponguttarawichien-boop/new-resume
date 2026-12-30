@@ -170,7 +170,7 @@ test.describe("on a computer", () => {
       expect(text).toContain("Computer Science F");
 
       // Whatever is on screen, the PDF has the theme.
-      await page.getByRole("button", { name: "แก้ข้อความ" }).click();
+      await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
       const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
       expect(pdf).toHaveLength(1);
       expect(letters(pdf[0].text).match(/ComputerScienceF/g)).toHaveLength(1);
@@ -183,7 +183,8 @@ test.describe("on a computer", () => {
     storeTheme("mono");
     store(long(sample("en")));
     await open(page, "en");
-    await page.getByRole("button", { name: "แก้ข้อความ" }).click();
+    await page.getByRole("button", { name: "ดูตามธีม" }).click();
+    await page.getByRole("button", { name: "เครื่องมือแก้ไข" }).click();
     const gaps = () =>
       page.evaluate(() => {
         const sheets = [...document.querySelectorAll(".sheets .page")].map((e) => e.getBoundingClientRect());

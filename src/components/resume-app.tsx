@@ -29,7 +29,6 @@ import {
   InstallButton,
   LanguageNav,
   SaveControls,
-  ViewSwitch,
 } from "./header-parts";
 import { Paper } from "./paper";
 import { PhotoDialog } from "./photo-dialog";
@@ -92,6 +91,7 @@ export function ResumeApp({
   const columns = theme === "plain" ? null : theme;
   const pageCount = columns ? themePages : pages.length;
   const showEditor = mode === "paper" && (!columns || editing);
+  const showingTheme = mode === "paper" ? !showEditor : reading;
   const pending = status !== "saved";
 
   useEffect(() => {
@@ -259,14 +259,14 @@ export function ResumeApp({
     requestAnimationFrame(() => window.print());
   }
 
-  function switchView(edit: boolean) {
+  function showTheme() {
     inlineEditor.current?.blur();
     if (mode === "paper" && columns) {
-      setEditing(edit);
+      setEditing(false);
       return;
     }
     if (mode === "paper") preview();
-    setReading(!edit);
+    setReading(true);
   }
 
   return (
@@ -311,7 +311,7 @@ export function ResumeApp({
         <div className="appearance">
           <ThemePicker theme={theme} onChoose={chooseTheme} />
           <HeaderButton onClick={openPhoto}>{photo ? "เปลี่ยนรูป" : "ใส่รูป"}</HeaderButton>
-          <ViewSwitch editing={mode === "paper" ? showEditor : !reading} onChange={switchView} />
+          <HeaderButton aria-pressed={showingTheme} disabled={showingTheme} onClick={showTheme}>ดูตามธีม</HeaderButton>
           {mode === "paper" && <HeaderButton onClick={preview}>แก้บน A4</HeaderButton>}
         </div>
         {!showEditor && (
