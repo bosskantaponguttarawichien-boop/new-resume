@@ -187,3 +187,33 @@ test("resize the profile photo where its A4 preview is visible", async ({ page }
   await panel.getByRole("button", { name: "เสร็จแล้ว" }).click();
   await expect.poll(() => readStored("en").layout?.photoMm).toBe(42);
 });
+
+test("edit document spacing and keep it in the themed A4 and PDF", async ({ page }) => {
+  storeTheme("timeline");
+  store(long(sample("en")));
+  await open(page, "en");
+  const tools = page.getByRole("button", { name: "เครื่องมือแก้ไข", exact: true });
+  await tools.click();
+  const spacing = page.getByRole("group", { name: "ระยะห่าง" });
+  const normal = spacing.getByRole("button", { name: "ปกติ", exact: true });
+  const editor = page.locator(".ProseMirror");
+  await expect(normal).toHaveAttribute("aria-pressed", "true");
+  await expect(editor).toBeVisible();
+  const lineHeight = () => editor.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  const baseline = await lineHeight();
+  await spacing.getByRole("button", { name: "ชิด", exact: true }).click();
+  await expect.poll(lineHeight).toBeLessThan(baseline);
+  await spacing.getByRole("button", { name: "ห่าง", exact: true }).click();
+  await expect.poll(lineHeight).toBeGreaterThan(baseline);
+  await normal.click();
+  await expect.poll(lineHeight).toBe(baseline);
+  await spacing.getByRole("button", { name: "ห่าง", exact: true }).click();
+  await tools.click();
+  await expect.poll(() => readStored("en").layout?.spacing).toBe("loose");
+  await page.reload();
+  const paper = page.locator(".theme[data-page]").first();
+  await expect(paper).toHaveCSS("line-height", "21.888px");
+  const pages = await screenPages(page);
+  const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true }));
+  expect(pdf).toHaveLength(pages.length);
+});

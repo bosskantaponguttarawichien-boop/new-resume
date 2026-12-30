@@ -21,7 +21,7 @@ import type { Settings } from "@/lib/themes";
 import { useAutosave, useAutosaveState, useReloadWhenBack } from "@/lib/use-autosave";
 import { useCanEdit } from "@/lib/use-can-edit";
 import { useTheme } from "@/lib/use-theme";
-import { layoutStyle, PhotoLayout } from "./document-layout";
+import { layoutStyle, PhotoLayout, SpacingControls } from "./document-layout";
 import { BackupDialog } from "./backup-dialog";
 import {
   ConflictNotice,
@@ -311,7 +311,14 @@ export function ResumeApp({
             </svg>
           </HeaderButton>
         </div>
-        <div id="document-tools" ref={setToolsHost} />
+        <div id="document-tools">
+          {showEditor && (
+            <SpacingControls spacing={layout.spacing} onChange={(spacing) => {
+              updateLayout({ ...autosave.getState().resume.layout, spacing });
+            }} />
+          )}
+          <div ref={setToolsHost} />
+        </div>
       </section>
       <main className="safe-main workspace" data-preview={mode === "preview" || undefined} data-paper-editor={mode === "paper" || undefined} style={{ "--view-zoom": photoLayoutOpen ? 1 : zoom / 100 } as CSSProperties}>
         {mode === "paper" && (
