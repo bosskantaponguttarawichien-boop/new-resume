@@ -1,7 +1,7 @@
 import "server-only";
 import { backupSchema, type Backup } from "./backup";
 import { photoSchema, type Photo } from "./photo";
-import { LANGS, resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
+import { LANGS, NEW_DRAFT, resumeSchema, type Lang, type Resume, type StoredResume } from "./resume";
 import { hasSession } from "./session";
 import { store } from "./store";
 import { DEFAULT_SETTINGS, settingsSchema, type Settings } from "./themes";
@@ -18,7 +18,9 @@ async function openStore() {
 }
 
 export async function loadResume(lang: Lang): Promise<StoredResume> {
-  const { text, etag } = await (await openStore()).read(fileName(lang));
+  const file = await (await openStore()).read(fileName(lang));
+  if (!file) return { resume: { lang, name: "", title: "", contact: "", sections: [] }, etag: NEW_DRAFT };
+  const { text, etag } = file;
   return { resume: resumeSchema.parse(JSON.parse(text)), etag };
 }
 

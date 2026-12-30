@@ -62,12 +62,24 @@ const sectionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const layoutSchema = z.object({
+  font: z.enum(["sans", "serif", "prompt"]).optional(),
+  namePt: z.number().int().min(14).max(32).optional(),
+  headingPt: z.number().int().min(10).max(20).optional(),
+  bodyPt: z.number().int().min(8).max(14).optional(),
+  photoMm: z.number().int().min(18).max(42).optional(),
+  photoPosition: z.enum(["left", "center", "right"]).optional(),
+});
+export type DocumentLayout = z.infer<typeof layoutSchema>;
+export const NEW_DRAFT = "new-draft";
+
 export const resumeSchema = z.object({
   lang: z.enum(LANGS),
   name: z.string(),
   title: z.string(),
   contact: richTextSchema,
   sections: z.array(sectionSchema),
+  layout: layoutSchema.optional(),
 });
 
 export type Resume = z.infer<typeof resumeSchema>;

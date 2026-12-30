@@ -97,6 +97,13 @@ export function themeParts(theme: ColumnTheme, { resume, contact, summary }: The
     </>
   );
 
+  if (resume.layout?.photoPosition) {
+    return {
+      top: <div className={`profile-band position-${resume.layout.photoPosition}`}>{photo}<div>{name}<Contacts items={contact} /></div></div>,
+      side: null,
+      main: aboutSection,
+    };
+  }
   switch (theme) {
     case "timeline":
       return {
